@@ -1,0 +1,12 @@
+version: '3'
+services:
+  pg-db:
+    image: postgres:14.17
+    ports:
+      - "5432:5432"
+    volumes:
+      - /Users/zyc/db_volume/pg/oteldemo/data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: tracing
