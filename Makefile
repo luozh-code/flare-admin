@@ -6,4 +6,4 @@ run:
 sqlc:
 	sqlc generate
 migrate-up:
-	migrate -path db/migration -database "postgresql:/postgres:secret@localhost:5432/tracing?sslmode=disable" -verbose up
+	migrate -path db/migration -database "postgresql://postgres:secret@localhost:5432/tracing?sslmode=disable" -verbose up

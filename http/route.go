@@ -16,5 +16,9 @@ func (s *FlareHttpServer) RegisterRoute() error {
 	{
 		micro.GET("/pattern/all", Wrapper(GetAllPattern))
 	}
+	reversesh := eng.Group("/reversesh")
+	{
+		reversesh.GET("/config/all", Wrapper(GetAllReverseShConfig))
+	}
 	return nil
 }
