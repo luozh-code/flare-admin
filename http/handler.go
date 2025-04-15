@@ -11,3 +11,7 @@ func HelloWorld(ctx *gin.Context) (any, error) {
 func GetAllPattern(ctx *gin.Context) (any, error) {
 	return Svc.GetAllPattern(ctx)
 }
+
+func GetAllReverseShConfig(ctx *gin.Context) (any, error) {
+	return Svc.GetAllPattern(ctx)
+}

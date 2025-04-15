@@ -42,9 +42,17 @@ func New(connectSource string) (*Service, error) {
 }
 
 func (s *Service) GetAllPattern(ctx *gin.Context) ([]dto.PatternDTO, error) {
-	patterns, err := s.dao.SelectAllPattern(ctx)
+	patterns, err := s.dao.Micro.SelectAllPattern(ctx)
 	if err != nil {
 		logrus.Errorf("[service] - [GetAllPattern] - failed to get all pattern: %v", err)
 	}
-	return dto.PatternDao2DTO(patterns), nil
+	return dto.PatternDao2DTOs(patterns), nil
+}
+
+func (s *Service) GetAllReverseSgConfig(ctx *gin.Context) ([]dto.ReverseShConfigDTO, error) {
+	configs, err := s.dao.ReverseSh.SelectAllConfig(ctx)
+	if err != nil {
+		logrus.Errorf("[service] - [GetAllPattern] - failed to get all pattern: %v", err)
+	}
+	return dto.ReverseShConfigDao2DTOs(configs), nil
 }

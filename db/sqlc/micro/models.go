@@ -2,7 +2,7 @@
 // versions:
 //   sqlc v1.28.0
 
-package sqlc
+package micro
 
 import (
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,4 +16,13 @@ type OteldemoPattern struct {
 	Desc      string
 	GraphData []byte
 	CreateAt  pgtype.Timestamp
+}
+
+// reversh开启的节点
+type OteldemoReversesh struct {
+	ID pgtype.Int4
+	// 节点的ipv4 address
+	NodeIp        string
+	PluginEnabled bool
+	CreateAt      pgtype.Timestamp
 }

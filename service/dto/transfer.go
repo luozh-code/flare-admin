@@ -1,8 +1,11 @@
 package dto
 
-import "flare-admin/db/sqlc"
+import (
+	"flare-admin/db/sqlc/micro"
+	"flare-admin/db/sqlc/reversesh"
+)
 
-func PatternDao2DTO(patterns []sqlc.SelectAllPatternRow) []PatternDTO {
+func PatternDao2DTOs(patterns []micro.SelectAllPatternRow) []PatternDTO {
 	var patternDTOs []PatternDTO
 	for _, pattern := range patterns {
 		patternDTO := PatternDTO{
@@ -13,4 +16,16 @@ func PatternDao2DTO(patterns []sqlc.SelectAllPatternRow) []PatternDTO {
 		patternDTOs = append(patternDTOs, patternDTO)
 	}
 	return patternDTOs
+}
+
+func ReverseShConfigDao2DTOs(configs []reversesh.SelectAllConfigRow) []ReverseShConfigDTO {
+	var configDTOs []ReverseShConfigDTO
+	for _, config := range configs {
+		configDTO := ReverseShConfigDTO{
+			NodeIP:        config.NodeIp,
+			PluginEnabled: config.PluginEnabled,
+		}
+		configDTOs = append(configDTOs, configDTO)
+	}
+	return configDTOs
 }

@@ -3,7 +3,7 @@
 //   sqlc v1.28.0
 // source: pattern.sql
 
-package sqlc
+package micro
 
 import (
 	"context"

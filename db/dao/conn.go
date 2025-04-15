@@ -2,13 +2,15 @@ package dao
 
 import (
 	"context"
-	"flare-admin/db/sqlc"
+	"flare-admin/db/sqlc/micro"
+	"flare-admin/db/sqlc/reversesh"
 	"github.com/jackc/pgx/v5"
 )
 
 type DBTXQuery struct {
-	*sqlc.Queries
-	conn *pgx.Conn
+	Micro     *micro.Queries
+	ReverseSh *reversesh.Queries
+	conn      *pgx.Conn
 }
 
 func NewDBConn(ctx context.Context, dbHost string) (*pgx.Conn, error) {
@@ -21,7 +23,8 @@ func NewDBConn(ctx context.Context, dbHost string) (*pgx.Conn, error) {
 
 func NewDBTXQuery(conn *pgx.Conn) *DBTXQuery {
 	return &DBTXQuery{
-		Queries: sqlc.New(conn),
-		conn:    conn,
+		Micro:     micro.New(conn),
+		ReverseSh: reversesh.New(conn),
+		conn:      conn,
 	}
 }
