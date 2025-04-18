@@ -19,6 +19,8 @@ func (s *FlareHttpServer) RegisterRoute() error {
 	reversesh := eng.Group("/reversesh")
 	{
 		reversesh.GET("/config/all", Wrapper(GetAllReverseShConfig))
+		reversesh.POST("/config/add", Wrapper(AddReverseConfig))
+		reversesh.POST("/enable", Wrapper(EnableReverseSh))
 	}
 	return nil
 }
