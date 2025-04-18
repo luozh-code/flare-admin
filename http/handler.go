@@ -1,7 +1,10 @@
 package http
 
 import (
+	"flare-admin/ecode"
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
+	"net/netip"
 )
 
 func HelloWorld(ctx *gin.Context) (any, error) {
@@ -13,5 +16,74 @@ func GetAllPattern(ctx *gin.Context) (any, error) {
 }
 
 func GetAllReverseShConfig(ctx *gin.Context) (any, error) {
-	return Svc.GetAllPattern(ctx)
+	return Svc.GetAllReverseSgConfig(ctx)
+}
+
+func AddReverseConfig(ctx *gin.Context) (any, error) {
+	req := struct {
+		NodeIP string `json:"node_ip"`
+	}{}
+	resp := struct {
+		Message string `json:"message"`
+	}{}
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[AddReverseConfig] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	// 校验ip地址合法性
+	if _, err := netip.ParseAddr(req.NodeIP); err != nil {
+		logrus.Errorf("[AddReverseConfig] - [ParseAddr] - failed to parse ip: %v", err)
+		resp.Message = "ip地址不合法"
+		return &resp, ecode.ErrRequestParam
+	}
+
+	res, err := Svc.AddReverseShConfig(ctx, req.NodeIP)
+	if err != nil {
+		resp.Message = "内部错误"
+	} else if !res {
+		resp.Message = "ip地址已存在"
+	} else {
+		resp.Message = "添加成功"
+	}
+
+	return &resp, nil
+}
+
+func DeleteReverseConfig(ctx *gin.Context) (any, error) {
+	// TODO: 删除代码暂不开发
+	return nil, nil
+}
+
+func EnableReverseSh(ctx *gin.Context) (any, error) {
+	req := struct {
+		NodeIP string `json:"node_ip"`
+		Enable bool   `json:"enable"`
+	}{}
+	resp := struct {
+		Message string `json:"message"`
+	}{}
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[EnableReverseSh] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	// 校验ip地址合法性
+	if _, err := netip.ParseAddr(req.NodeIP); err != nil {
+		logrus.Errorf("[EnableReverseSh] - [ParseAddr] - failed to parse ip: %v", err)
+		resp.Message = "ip地址不合法"
+		return &resp, ecode.ErrRequestParam
+	}
+
+	if err := Svc.EnableReverseShPluginInNode(ctx, req.NodeIP, req.Enable); err != nil {
+		logrus.Errorf("[EnableReverseSh] - [EnableReverseShPluginInNode] - failed to enable(%v) plugin in node: %v", req.Enable, err)
+		return nil, err
+	}
+	if req.Enable {
+
+		resp.Message = "开启插件成功"
+	} else {
+		resp.Message = "关闭插件成功"
+	}
+
+	return &resp, nil
+
 }

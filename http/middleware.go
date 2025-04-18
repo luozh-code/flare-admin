@@ -24,14 +24,14 @@ func Wrapper(handlerFunc HandlerFuncWithError) func(c *gin.Context) {
 				c.JSON(http.StatusOK, genericResponse{
 					Code:    err.(*ecode.BizError).Code,
 					Message: err.Error(),
-					Data:    nil,
+					Data:    data,
 				})
 
 			} else {
 				c.JSON(http.StatusOK, genericResponse{
 					Code:    ecode.ErrUnknownError.Code,
 					Message: ecode.ErrUnknownError.Error(),
-					Data:    nil,
+					Data:    data,
 				})
 			}
 		} else {

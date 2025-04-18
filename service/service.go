@@ -48,11 +48,3 @@ func (s *Service) GetAllPattern(ctx *gin.Context) ([]dto.PatternDTO, error) {
 	}
 	return dto.PatternDao2DTOs(patterns), nil
 }
-
-func (s *Service) GetAllReverseSgConfig(ctx *gin.Context) ([]dto.ReverseShConfigDTO, error) {
-	configs, err := s.dao.ReverseSh.SelectAllConfig(ctx)
-	if err != nil {
-		logrus.Errorf("[service] - [GetAllPattern] - failed to get all pattern: %v", err)
-	}
-	return dto.ReverseShConfigDao2DTOs(configs), nil
-}
