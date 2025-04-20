@@ -1,5 +1,10 @@
 server:
   port: 8800
 sql:
-  datasource:
-    url: postgresql://postgres:secret@localhost:5432/tracing?sslmode=disable
+  local:
+    datasource:
+      url: postgresql://postgres:secret@localhost:5432/tracing?sslmode=disable
+  dev:
+    datasource:
+      url: postgresql://postgres:Z1p5qq30!e@101.37.229.179:5800/flare?sslmode=disable
+mode: dev # 候选项‘dev’,'local'

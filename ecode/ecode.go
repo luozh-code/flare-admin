@@ -5,6 +5,13 @@ import "errors"
 var (
 	m               = make(map[int]*BizError)
 	ErrUnknownError = RegisterError(90001, "未知错误")
+	ErrRequestParam = RegisterError(90002, "请求参数错误")
+
+	// micro ecode
+
+	// reversesh ecode
+	ErrDuplicateConfig = RegisterError(92001, "node ip已存在")
+	ErrEnablePlugin    = RegisterError(92002, "启用插件失败")
 )
 
 func init() {
