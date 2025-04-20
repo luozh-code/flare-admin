@@ -7,13 +7,11 @@ package reversesh
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const insertConfig = `-- name: InsertConfig :one
 insert into oteldemo.reversesh (node_ip, plugin_enabled) values ($1, $2)
-    returning id
+    returning id, node_ip, plugin_enabled, create_at
 `
 
 type InsertConfigParams struct {
@@ -21,11 +19,16 @@ type InsertConfigParams struct {
 	PluginEnabled bool
 }
 
-func (q *Queries) InsertConfig(ctx context.Context, arg InsertConfigParams) (pgtype.Int4, error) {
+func (q *Queries) InsertConfig(ctx context.Context, arg InsertConfigParams) (OteldemoReversesh, error) {
 	row := q.db.QueryRow(ctx, insertConfig, arg.NodeIp, arg.PluginEnabled)
-	var id pgtype.Int4
-	err := row.Scan(&id)
-	return id, err
+	var i OteldemoReversesh
+	err := row.Scan(
+		&i.ID,
+		&i.NodeIp,
+		&i.PluginEnabled,
+		&i.CreateAt,
+	)
+	return i, err
 }
 
 const selectAllConfig = `-- name: SelectAllConfig :many
@@ -47,6 +50,57 @@ func (q *Queries) SelectAllConfig(ctx context.Context) ([]SelectAllConfigRow, er
 	for rows.Next() {
 		var i SelectAllConfigRow
 		if err := rows.Scan(&i.NodeIp, &i.PluginEnabled); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const selectConfigByNodeIP = `-- name: SelectConfigByNodeIP :one
+select node_ip, plugin_enabled from oteldemo.reversesh where node_ip = $1
+`
+
+type SelectConfigByNodeIPRow struct {
+	NodeIp        string
+	PluginEnabled bool
+}
+
+func (q *Queries) SelectConfigByNodeIP(ctx context.Context, nodeIp string) (SelectConfigByNodeIPRow, error) {
+	row := q.db.QueryRow(ctx, selectConfigByNodeIP, nodeIp)
+	var i SelectConfigByNodeIPRow
+	err := row.Scan(&i.NodeIp, &i.PluginEnabled)
+	return i, err
+}
+
+const updateConfig = `-- name: UpdateConfig :many
+update oteldemo.reversesh set plugin_enabled = $1 where node_ip = $2
+    returning id, node_ip, plugin_enabled, create_at
+`
+
+type UpdateConfigParams struct {
+	PluginEnabled bool
+	NodeIp        string
+}
+
+func (q *Queries) UpdateConfig(ctx context.Context, arg UpdateConfigParams) ([]OteldemoReversesh, error) {
+	rows, err := q.db.Query(ctx, updateConfig, arg.PluginEnabled, arg.NodeIp)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OteldemoReversesh
+	for rows.Next() {
+		var i OteldemoReversesh
+		if err := rows.Scan(
+			&i.ID,
+			&i.NodeIp,
+			&i.PluginEnabled,
+			&i.CreateAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
