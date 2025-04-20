@@ -75,7 +75,24 @@ func run(cmd *cobra.Command, args []string) {
 }
 
 func flarePreLoad() {
-	if err := service.InitService(cfg.SQL.Datasource.URL); err != nil {
-		logrus.Fatalf("init service failed: %v", err)
+	// 配置加载顺序：1. application 2. 环境变量FLARE_MODE
+	mode := cfg.Mode
+	if s, exists := os.LookupEnv("FLARE_MODE"); exists {
+		mode = s
 	}
+	switch mode {
+	case "dev":
+		logrus.Info("[flarePreLoad] - dev mode，加载dev配置")
+		if err := service.InitService(cfg.SQL.Dev.Datasource.URL); err != nil {
+			logrus.Fatalf("init service failed: %v", err)
+		}
+	case "local":
+		logrus.Info("[flarePreLoad] - local mode，加载local配置")
+		if err := service.InitService(cfg.SQL.Local.Datasource.URL); err != nil {
+			logrus.Fatalf("init service failed: %v", err)
+		}
+	default:
+		logrus.Fatalf("[flarePreLoad] - unknown mode: %s", mode)
+	}
+
 }

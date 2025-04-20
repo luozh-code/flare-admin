@@ -6,8 +6,13 @@ type Config struct {
 		Host string `mapstructure:"host"`
 	} `mapstructure:"server"`
 	SQL struct {
-		Datasource struct {
-			URL string `mapstructure:"url"`
-		} `mapstructure:"datasource"`
+		Local DBConfig `mapstructure:"local"`
+		Dev   DBConfig `mapstructure:"dev"`
 	} `mapstructure:"sql"`
+	Mode string `mapstructure:"mode"`
+}
+type DBConfig struct {
+	Datasource struct {
+		URL string `mapstructure:"url"`
+	} `mapstructure:"datasource"`
 }
