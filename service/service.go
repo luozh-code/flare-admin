@@ -3,9 +3,6 @@ package service
 import (
 	"context"
 	"flare-admin/db/dao"
-	"flare-admin/service/dto"
-	"github.com/gin-gonic/gin"
-	"github.com/sirupsen/logrus"
 	"sync"
 )
 
@@ -39,12 +36,4 @@ func New(connectSource string) (*Service, error) {
 	return &Service{
 		dao: dao.NewDBTXQuery(conn),
 	}, nil
-}
-
-func (s *Service) GetAllPattern(ctx *gin.Context) ([]dto.PatternDTO, error) {
-	patterns, err := s.dao.Micro.SelectAllPattern(ctx)
-	if err != nil {
-		logrus.Errorf("[service] - [GetAllPattern] - failed to get all pattern: %v", err)
-	}
-	return dto.PatternDao2DTOs(patterns), nil
 }
