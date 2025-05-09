@@ -1,6 +1,6 @@
 create table oteldemo.reversesh
 (
-    id             integer generated always as identity,
+    id             integer generated always as identity primary key ,
     node_ip        varchar(16)             not null
         constraint reversesh_uk_node_ip
             unique,
