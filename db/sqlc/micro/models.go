@@ -10,7 +10,7 @@ import (
 
 // 需要检验的pattern
 type OteldemoPattern struct {
-	ID pgtype.Int4
+	ID int32
 	// 名字
 	Name      string
 	Desc      string
@@ -18,9 +18,16 @@ type OteldemoPattern struct {
 	CreateAt  pgtype.Timestamp
 }
 
+type OteldemoPatternMatchResult struct {
+	ID             int32
+	PatternID      int32
+	CybertwinID    int32
+	CybertwinLabel string
+}
+
 // reversh开启的节点
 type OteldemoReversesh struct {
-	ID pgtype.Int4
+	ID int32
 	// 节点的ipv4 address
 	NodeIp        string
 	PluginEnabled bool

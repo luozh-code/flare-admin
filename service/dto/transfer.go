@@ -3,6 +3,7 @@ package dto
 import (
 	"flare-admin/db/sqlc/micro"
 	"flare-admin/db/sqlc/reversesh"
+	"flare-admin/http/request"
 )
 
 func PatternDao2DTOs(patterns []micro.SelectAllPatternRow) []PatternDTO {
@@ -28,4 +29,13 @@ func ReverseShConfigDao2DTOs(configs []reversesh.SelectAllConfigRow) []ReverseSh
 		configDTOs = append(configDTOs, configDTO)
 	}
 	return configDTOs
+}
+
+func PatternMatchResultRequest2DTO(req *request.PatternMatchResult) *PatternMatchResultDTO {
+	return &PatternMatchResultDTO{
+		ID:             req.ID,
+		PatternID:      req.PatternID,
+		CybertwinID:    req.CybertwinID,
+		CybertwinLabel: req.CybertwinLabel,
+	}
 }
