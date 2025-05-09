@@ -2,6 +2,8 @@ package http
 
 import (
 	"flare-admin/ecode"
+	"flare-admin/http/request"
+	"flare-admin/service/dto"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"net/netip"
@@ -13,6 +15,20 @@ func HelloWorld(ctx *gin.Context) (any, error) {
 
 func GetAllPattern(ctx *gin.Context) (any, error) {
 	return Svc.GetAllPattern(ctx)
+}
+
+// AddPatternResult 添加匹配结果
+//
+//	pattern_id: int
+//	cybertwin_id: int
+//	cybertwin_label: string
+func AddPatternResult(ctx *gin.Context) (any, error) {
+	req := request.PatternMatchResult{}
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[AddPatternResult] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return Svc.AddPatternMatchResult(ctx, dto.PatternMatchResultRequest2DTO(&req))
 }
 
 func GetAllReverseShConfig(ctx *gin.Context) (any, error) {

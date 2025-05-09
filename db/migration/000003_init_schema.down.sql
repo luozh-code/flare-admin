@@ -1,0 +1,1 @@
+drop table if exists oteldemo.pattern_match_result;
