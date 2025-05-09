@@ -7,8 +7,6 @@ package micro
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const insertPattern = `-- name: InsertPattern :one
@@ -23,9 +21,28 @@ type InsertPatternParams struct {
 	GraphData   []byte
 }
 
-func (q *Queries) InsertPattern(ctx context.Context, arg InsertPatternParams) (pgtype.Int4, error) {
+func (q *Queries) InsertPattern(ctx context.Context, arg InsertPatternParams) (int32, error) {
 	row := q.db.QueryRow(ctx, insertPattern, arg.Name, arg.Description, arg.GraphData)
-	var id pgtype.Int4
+	var id int32
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertPatternMatchResult = `-- name: InsertPatternMatchResult :one
+insert into oteldemo.pattern_match_result (pattern_id, cybertwin_id, cybertwin_label)
+values ($1, $2, $3)
+    returning id
+`
+
+type InsertPatternMatchResultParams struct {
+	PatternID      int32
+	CybertwinID    int32
+	CybertwinLabel string
+}
+
+func (q *Queries) InsertPatternMatchResult(ctx context.Context, arg InsertPatternMatchResultParams) (int32, error) {
+	row := q.db.QueryRow(ctx, insertPatternMatchResult, arg.PatternID, arg.CybertwinID, arg.CybertwinLabel)
+	var id int32
 	err := row.Scan(&id)
 	return id, err
 }
