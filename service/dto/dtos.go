@@ -1,6 +1,9 @@
 package dto
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 type PatternDTO struct {
 	Name      string          `json:"name"`
@@ -9,10 +12,12 @@ type PatternDTO struct {
 }
 
 type PatternMatchResultDTO struct {
-	ID             int    `json:"id,omitempty"`
-	PatternID      int    `json:"pattern_id"`
-	CybertwinID    int    `json:"cybertwin_id"`
-	CybertwinLabel string `json:"cybertwin_label"`
+	ID             int       `json:"id,omitempty"`
+	PatternID      int       `json:"pattern_id"`
+	CybertwinID    int       `json:"cybertwin_id"`
+	CybertwinLabel string    `json:"cybertwin_label"`
+	InvokeTime     time.Time `json:"invoke_time"`
+	AnalyseTime    time.Time `json:"analyse_time"`
 }
 
 type ReverseShConfigDTO struct {
