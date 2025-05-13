@@ -2,11 +2,13 @@ package http
 
 import (
 	"flare-admin/ecode"
+	"flare-admin/http/model"
 	"flare-admin/http/request"
 	"flare-admin/service/dto"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"net/netip"
+	"time"
 )
 
 func HelloWorld(ctx *gin.Context) (any, error) {
@@ -17,13 +19,31 @@ func GetAllPattern(ctx *gin.Context) (any, error) {
 	return Svc.GetAllPattern(ctx)
 }
 
+func GetAllPatternMatchResult(ctx *gin.Context) (any, error) {
+	resultDao, err := Svc.GetAllPatternMatchResult(ctx)
+	if err != nil {
+		return []model.PatternResultModel{}, err
+	}
+	result := make([]model.PatternResultModel, 0)
+	for _, each := range resultDao {
+		result = append(result, model.PatternResultModel{
+			PatternName:    each.PatternName.String,
+			CybertwinLabel: each.CybertwinLabel,
+			PatternGraph:   string(each.GraphData),
+			InvokeTime:     each.InvokeTime.Time.Format(time.DateTime),
+			AnalyseTime:    each.AnalyseTime.Time.Format(time.DateTime),
+		})
+	}
+	return result, nil
+}
+
 // AddPatternResult 添加匹配结果
 //
 //	pattern_id: int
 //	cybertwin_id: int
 //	cybertwin_label: string
 func AddPatternResult(ctx *gin.Context) (any, error) {
-	req := request.PatternMatchResult{}
+	req := request.PatternMatchResultRequest{}
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		logrus.Errorf("[AddPatternResult] - [ShouldBindJSON] - failed to bind json: %v", err)
 		return nil, ecode.ErrRequestParam
