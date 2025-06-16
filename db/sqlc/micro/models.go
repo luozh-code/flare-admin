@@ -8,6 +8,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type OteldemoClusterInfo struct {
+	ID   int32
+	Name string
+	// core: 核心云  edge: 边缘云 undefined: 未定义
+	ClusterType string
+	// Ready和NotReady两个状态
+	Status      string
+	Kubeconfig  string
+	KubeVersion string
+}
+
 // 需要检验的pattern
 type OteldemoPattern struct {
 	ID int32

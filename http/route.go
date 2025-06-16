@@ -1,6 +1,9 @@
 package http
 
-import "errors"
+import (
+	"errors"
+	"flare-admin/http/handler"
+)
 
 func (s *FlareHttpServer) RegisterRoute() error {
 	eng := s.engine
@@ -9,20 +12,30 @@ func (s *FlareHttpServer) RegisterRoute() error {
 	}
 	debugG := eng.Group("/debug")
 	{
-		debugG.GET("/hello", Wrapper(HelloWorld))
+		debugG.GET("/hello", Wrapper(handler.HelloWorld))
 	}
 
+	// 微服务调用链
 	micro := eng.Group("/micro")
 	{
-		micro.GET("/pattern/all", Wrapper(GetAllPattern))
-		micro.GET("pattern/result/all", Wrapper(GetAllPatternMatchResult))
-		micro.POST("/pattern/result/add", Wrapper(AddPatternResult))
+		micro.GET("/pattern/all", Wrapper(handler.GetAllPattern))
+		micro.GET("pattern/result/all", Wrapper(handler.GetAllPatternMatchResult))
+		micro.POST("/pattern/result/add", Wrapper(handler.AddPatternResult))
 	}
+	// 反弹shell
 	reversesh := eng.Group("/reversesh")
 	{
-		reversesh.GET("/config/all", Wrapper(GetAllReverseShConfig))
-		reversesh.POST("/config/add", Wrapper(AddReverseConfig))
-		reversesh.POST("/enable", Wrapper(EnableReverseSh))
+		reversesh.GET("/config/all", Wrapper(handler.GetAllReverseShConfig))
+		reversesh.POST("/config/add", Wrapper(handler.AddReverseConfig))
+		reversesh.POST("/enable", Wrapper(handler.EnableReverseSh))
+	}
+
+	// 集群
+	cluster := eng.Group("/cluster")
+	{
+		cluster.GET("/all", Wrapper(handler.GetAllCluster))
+		cluster.POST("/add", Wrapper(handler.AddClusterConfig))
+		cluster.POST("/delete", Wrapper(handler.DeleteClusterConfig))
 	}
 	return nil
 }
