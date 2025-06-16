@@ -12,6 +12,9 @@ var (
 	// reversesh ecode
 	ErrDuplicateConfig = RegisterError(92001, "node ip已存在")
 	ErrEnablePlugin    = RegisterError(92002, "启用插件失败")
+
+	// Cluster ecode
+	ErrClusterNameExists = RegisterError(93001, "集群名称已存在")
 )
 
 func init() {

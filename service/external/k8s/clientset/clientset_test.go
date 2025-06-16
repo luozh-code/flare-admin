@@ -1,0 +1,18 @@
+package clientset
+
+import (
+	"github.com/stretchr/testify/require"
+	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"testing"
+)
+
+func TestAdd(t *testing.T) {
+	clusterName := "cluster1"
+	err := AddClientsetFromFile(clusterName, "/Users/zyc/GolandProjects/flare-admin/static/test-data/k8s-cluster-context/cluster1.yaml")
+	require.NoError(t, err)
+	l, err := Map[clusterName].CoreV1().Namespaces().List(t.Context(), v1.ListOptions{})
+	require.NoError(t, err)
+	require.NotEqual(t, 0, len(l.Items))
+	_, err = Map[clusterName].ServerVersion()
+	require.NoError(t, err)
+}

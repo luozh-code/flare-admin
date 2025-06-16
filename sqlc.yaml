@@ -17,3 +17,12 @@ sql:
         package: "reversesh"
         out: "db/sqlc/reversesh"
         sql_package: "pgx/v5"
+  - engine: "postgresql"
+    queries: "./db/sql/cluster.sql"
+    schema: "./db/migration"
+    gen:
+      go:
+        package: "cluster"
+        out: "db/sqlc/cluster"
+        sql_package: "pgx/v5"
+
