@@ -16,6 +16,18 @@ func (s *Service) GetAllPattern(ctx *gin.Context) ([]dto.PatternDTO, error) {
 	return dto.PatternDao2DTOs(patterns), nil
 }
 
+func (s *Service) AddPattern(ctx *gin.Context, patternDto *dto.PatternDTO) (any, error) {
+	id, err := s.dao.Micro.InsertPattern(ctx, micro.InsertPatternParams{
+		Name:        patternDto.Name,
+		Description: patternDto.Desc,
+		GraphData:   patternDto.GraphData,
+	})
+	if err != nil {
+		logrus.Errorf("[service] - [AddPattern] - failed to add new pattern: %v", err)
+	}
+	return id, err
+}
+
 func (s *Service) AddPatternMatchResult(ctx *gin.Context, resultDTO *dto.PatternMatchResultDTO) (any, error) {
 	invokeTime := pgtype.Timestamp{}
 
@@ -37,7 +49,6 @@ func (s *Service) AddPatternMatchResult(ctx *gin.Context, resultDTO *dto.Pattern
 		InvokeTime:     invokeTime,
 		AnalyseTime:    analyseTime,
 	})
-
 }
 
 func (s *Service) GetAllPatternMatchResult(ctx *gin.Context) ([]micro.SelectPatternMatchResultRow, error) {
