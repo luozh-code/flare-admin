@@ -3,18 +3,23 @@ package cmd
 
 import (
 	"flare-admin/config/common"
+	"flare-admin/config/nacos"
 	"flare-admin/http"
 	"flare-admin/service"
 	"github.com/gin-gonic/gin"
+	"github.com/nacos-group/nacos-sdk-go/v2/vo"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
 
-var cfg common.Config
+var (
+	cfg common.Config
+)
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
@@ -45,23 +50,25 @@ func init() {
 	// Cobra also supports local flags, which will only run
 	// when this action is called directly.
 	//rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
-	viper.SetConfigName("application")
-	viper.SetConfigType("yaml")
-	viper.AddConfigPath(".")
-	if err := viper.ReadInConfig(); err != nil {
-		logrus.Fatalf("read config file failed: %v", err)
-	}
-
-	if err := viper.Unmarshal(&cfg); err != nil {
-		logrus.Fatalf("unmarshal config file failed: %v", err)
-	}
+	//viper.SetConfigName("application")
+	//viper.SetConfigType("yaml")
+	//viper.AddConfigPath(".")
+	//if err := viper.ReadInConfig(); err != nil {
+	//	logrus.Fatalf("read config file failed: %v", err)
+	//}
+	//
+	//if err := viper.Unmarshal(&bootCfg); err != nil {
+	//	logrus.Fatalf("unmarshal config file failed: %v", err)
+	//}
 
 	// gin global config
 	gin.SetMode(gin.ReleaseMode)
+	// disable gin's native logger
 	gin.DefaultWriter = io.Discard
 }
 
 func run(cmd *cobra.Command, args []string) {
+	nacosLoad()
 	flarePreLoad()
 	server, err := http.NewFlareHttpServer(&cfg)
 	if err != nil {
@@ -95,4 +102,23 @@ func flarePreLoad() {
 		logrus.Fatalf("[flarePreLoad] - unknown mode: %s", mode)
 	}
 
+}
+
+func nacosLoad() {
+	config, err := nacos.NacosClient.GetConfig(vo.ConfigParam{
+		DataId: "flare-application",
+		Group:  "DEFAULT_GROUP",
+	})
+	if err != nil {
+		panic(err)
+	}
+	v := viper.New()
+	v.SetConfigType("yaml")
+	if err := v.ReadConfig(strings.NewReader(config)); err != nil {
+		logrus.Fatalf("[nacosLoad] - read config failed: %v", err)
+	}
+	if err := v.Unmarshal(&cfg); err != nil {
+		logrus.Fatalf("[nacosLoad] - unmarshal config failed: %v", err)
+	}
+	logrus.Info("[nacosLoad] - Nacos configuration loaded successfully")
 }
