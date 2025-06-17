@@ -39,3 +39,11 @@ func PatternMatchResultRequest2DTO(req *request.PatternMatchResultRequest) *Patt
 		CybertwinLabel: req.CybertwinLabel,
 	}
 }
+
+func AddPatternRequest2DTO(req *request.AddPatternRequest) *PatternDTO {
+	return &PatternDTO{
+		Name:      req.Name,
+		Desc:      req.Desc,
+		GraphData: req.GraphData,
+	}
+}
