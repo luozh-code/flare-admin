@@ -43,13 +43,19 @@ func (s *Service) getNodesByClusterName(clusterType, clusterName string) ([]mode
 		} else {
 			status = "NotReady"
 		}
+		role := "worker"
+		if _, ok := nodeItem.Labels["node-role.kubernetes.io/control-plane"]; ok {
+			role = "control-plane"
+		}
+
 		res = append(res, model.NodeDescModel{
 			Name:   nodeItem.Name,
 			Status: status,
-			Role:   nodeItem.Labels["kubernetes.io/role"],
+			Role:   role,
+			IP:     nodeItem.Status.Addresses[0].Address,
 		})
 	}
-	return nil, nil
+	return res, nil
 }
 
 func (s *Service) loadCluster(clusterName, clusterType string) error {
@@ -67,6 +73,7 @@ func (s *Service) loadCluster(clusterName, clusterType string) error {
 func (s *Service) GetAllClusterByType(ctx *gin.Context, clusterType string) ([]model.ClusterModel, error) {
 	clusters, err := s.dao.Cluster.SelectAllClusterInfo(ctx, clusterType)
 	if err != nil {
+		logrus.Errorf("[GetAllClusterByType] - [SelectAllClusterInfo] - failed to select all cluster info for type %s: %v", clusterType, err)
 		return nil, err
 	}
 	res := make([]model.ClusterModel, 0, len(clusters))
