@@ -25,15 +25,26 @@ type Service struct {
 
 func New(connectSource string) (*Service, error) {
 	ctx := context.Background()
-	conn, err := dao.NewDBConn(context.Background(), connectSource)
+	// conn, err := dao.NewDBConn(context.Background(), connectSource)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// if err = conn.Ping(ctx); err != nil {
+	// 	return nil, err
+	// }
+
+	// return &Service{
+	// 	dao: dao.NewDBTXQuery(conn),
+	// }, nil
+	pool, err := dao.NewDBPool(ctx, connectSource)
 	if err != nil {
 		return nil, err
 	}
-	if err = conn.Ping(ctx); err != nil {
+	if err = pool.Ping(ctx); err != nil {
 		return nil, err
 	}
 
 	return &Service{
-		dao: dao.NewDBTXQuery(conn),
+		dao: dao.NewDBTXQueryWithConnPool(pool),
 	}, nil
 }
