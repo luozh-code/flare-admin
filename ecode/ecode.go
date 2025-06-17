@@ -15,6 +15,7 @@ var (
 
 	// Cluster ecode
 	ErrClusterNameExists = RegisterError(93001, "集群名称已存在")
+	ErrClusterNotExists  = RegisterError(93002, "集群不存在")
 )
 
 func init() {
