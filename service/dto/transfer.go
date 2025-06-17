@@ -31,7 +31,7 @@ func ReverseShConfigDao2DTOs(configs []reversesh.SelectAllConfigRow) []ReverseSh
 	return configDTOs
 }
 
-func PatternMatchResultRequest2DTO(req *request.PatternMatchResult) *PatternMatchResultDTO {
+func PatternMatchResultRequest2DTO(req *request.PatternMatchResultRequest) *PatternMatchResultDTO {
 	return &PatternMatchResultDTO{
 		ID:             req.ID,
 		PatternID:      req.PatternID,

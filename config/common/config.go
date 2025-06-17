@@ -1,5 +1,6 @@
 package common
 
+// Config holds the configuration for the application.
 type Config struct {
 	Server struct {
 		Port int    `mapstructure:"port"`
@@ -15,4 +16,18 @@ type DBConfig struct {
 	Datasource struct {
 		URL string `mapstructure:"url"`
 	} `mapstructure:"datasource"`
+}
+
+// BootStrapConfig holds the bootstrap configuration for the application. (Basically the nacos config)
+type BootStrapConfig struct {
+	Nacos struct {
+		Client struct {
+			NamespaceId string `mapstructure:"namespace-id"`
+		} `mapstructure:"client"`
+		Server []struct {
+			Addr   string `mapstructure:"addr"`
+			Port   uint64 `mapstructure:"port"`
+			Scheme string `mapstructure:"scheme"`
+		} `mapstructure:"server"`
+	} `mapstructure:"nacos"`
 }

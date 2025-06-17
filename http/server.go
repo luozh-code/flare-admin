@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"flare-admin/config/common"
-	"flare-admin/service"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
@@ -15,9 +14,9 @@ import (
 	"time"
 )
 
-var (
-	Svc *service.Service
-)
+//var (
+//	Svc *service.Service
+//)
 
 type FlareHttpServerConfig struct {
 	Host string
@@ -59,7 +58,7 @@ func (s *FlareHttpServer) Run() error {
 		Addr:    addr,
 		Handler: s.engine,
 	}
-	Svc = service.Svc
+	//Svc = service.Svc
 	go func() {
 		if err := srv.ListenAndServe(); err != nil {
 			if !errors.Is(err, http.ErrServerClosed) {

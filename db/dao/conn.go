@@ -2,6 +2,7 @@ package dao
 
 import (
 	"context"
+	"flare-admin/db/sqlc/cluster"
 	"flare-admin/db/sqlc/micro"
 	"flare-admin/db/sqlc/reversesh"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 type DBTXQuery struct {
 	Micro     *micro.Queries
 	ReverseSh *reversesh.Queries
+	Cluster   *cluster.Queries
 	conn      *pgx.Conn
 }
 
@@ -26,6 +28,7 @@ func NewDBTXQuery(conn *pgx.Conn) *DBTXQuery {
 	return &DBTXQuery{
 		Micro:     micro.New(conn),
 		ReverseSh: reversesh.New(conn),
+		Cluster:   cluster.New(conn),
 		conn:      conn,
 	}
 }
