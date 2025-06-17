@@ -12,6 +12,7 @@ type NodeDescModel struct {
 	Name   string `json:"name"`
 	Status string `json:"status"`
 	Role   string `json:"role"`
+	IP     string `json:"ip"`
 }
 
 type AddClusterResponse struct {

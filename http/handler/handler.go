@@ -127,13 +127,16 @@ func EnableReverseSh(ctx *gin.Context) (any, error) {
 
 func GetAllCluster(ctx *gin.Context) (any, error) {
 	req := struct {
-		Type string `json:"type"`
+		Type string `form:"type" json:"type"`
 	}{}
-
-	if err := ctx.ShouldBindJSON(&req); err != nil {
-		logrus.Errorf("[GetAllCluster] - [ShouldBindJSON] - failed to bind json: %v", err)
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		logrus.Errorf("[GetAllCluster] - [ShouldBindQuery] - failed to bind query: %v", err)
 		return nil, ecode.ErrRequestParam
 	}
+	//if err := ctx.ShouldBindJSON(&req); err != nil {
+	//	logrus.Errorf("[GetAllCluster] - [ShouldBindJSON] - failed to bind json: %v", err)
+	//	return nil, ecode.ErrRequestParam
+	//}
 	// type类型只能为"core"和"edge"
 	if req.Type != "core" && req.Type != "edge" {
 		logrus.Errorf("[GetAllCluster] - [Type] - invalid type: %s", req.Type)
