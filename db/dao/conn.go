@@ -6,7 +6,10 @@ import (
 	"flare-admin/db/sqlc/micro"
 	"flare-admin/db/sqlc/reversesh"
 	"fmt"
+	"runtime"
+
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type DBTXQuery struct {
@@ -14,6 +17,20 @@ type DBTXQuery struct {
 	ReverseSh *reversesh.Queries
 	Cluster   *cluster.Queries
 	conn      *pgx.Conn
+}
+
+func NewDBPool(ctx context.Context, dbHost string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(dbHost)
+	cfg.MaxConns = int32(runtime.NumCPU())
+	if err != nil {
+		return nil, err
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	return pool, nil
 }
 
 func NewDBConn(ctx context.Context, dbHost string) (*pgx.Conn, error) {
@@ -30,6 +47,15 @@ func NewDBTXQuery(conn *pgx.Conn) *DBTXQuery {
 		ReverseSh: reversesh.New(conn),
 		Cluster:   cluster.New(conn),
 		conn:      conn,
+	}
+}
+
+func NewDBTXQueryWithConnPool(pool *pgxpool.Pool) *DBTXQuery {
+	return &DBTXQuery{
+		Micro:     micro.New(pool),
+		ReverseSh: reversesh.New(pool),
+		Cluster:   cluster.New(pool),
+		// conn:      pool.Acquire(),
 	}
 }
 

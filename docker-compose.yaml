@@ -5,7 +5,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - /Users/zyc/db_volume/pg/oteldemo/data:/var/lib/postgresql/data
+      - /Users/jack/db_volume/pg/flare/data:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: secret
