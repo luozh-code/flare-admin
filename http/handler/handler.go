@@ -6,10 +6,11 @@ import (
 	"flare-admin/http/request"
 	"flare-admin/service"
 	"flare-admin/service/dto"
-	"github.com/gin-gonic/gin"
-	"github.com/sirupsen/logrus"
 	"net/netip"
 	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 func HelloWorld(ctx *gin.Context) (any, error) {
@@ -18,6 +19,15 @@ func HelloWorld(ctx *gin.Context) (any, error) {
 
 func GetAllPattern(ctx *gin.Context) (any, error) {
 	return service.Svc.GetAllPattern(ctx)
+}
+
+func AddPattern(ctx *gin.Context) (any, error) {
+	req := request.AddPatternRequest{}
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[AddPatternResult] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.AddPattern(ctx, dto.AddPatternRequest2DTO(&req))
 }
 
 func GetAllPatternMatchResult(ctx *gin.Context) (any, error) {
@@ -127,13 +137,16 @@ func EnableReverseSh(ctx *gin.Context) (any, error) {
 
 func GetAllCluster(ctx *gin.Context) (any, error) {
 	req := struct {
-		Type string `json:"type"`
+		Type string `form:"type" json:"type"`
 	}{}
-
-	if err := ctx.ShouldBindJSON(&req); err != nil {
-		logrus.Errorf("[GetAllCluster] - [ShouldBindJSON] - failed to bind json: %v", err)
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		logrus.Errorf("[GetAllCluster] - [ShouldBindQuery] - failed to bind query: %v", err)
 		return nil, ecode.ErrRequestParam
 	}
+	//if err := ctx.ShouldBindJSON(&req); err != nil {
+	//	logrus.Errorf("[GetAllCluster] - [ShouldBindJSON] - failed to bind json: %v", err)
+	//	return nil, ecode.ErrRequestParam
+	//}
 	// type类型只能为"core"和"edge"
 	if req.Type != "core" && req.Type != "edge" {
 		logrus.Errorf("[GetAllCluster] - [Type] - invalid type: %s", req.Type)

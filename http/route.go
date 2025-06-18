@@ -19,6 +19,7 @@ func (s *FlareHttpServer) RegisterRoute() error {
 	micro := eng.Group("/micro")
 	{
 		micro.GET("/pattern/all", Wrapper(handler.GetAllPattern))
+		micro.POST("/pattern/add", Wrapper(handler.AddPattern))
 		micro.GET("pattern/result/all", Wrapper(handler.GetAllPatternMatchResult))
 		micro.POST("/pattern/result/add", Wrapper(handler.AddPatternResult))
 	}

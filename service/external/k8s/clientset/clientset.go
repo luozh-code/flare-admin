@@ -2,14 +2,17 @@ package clientset
 
 import (
 	"flare-admin/ecode"
+	"os"
+	"sync"
+
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/clientcmd"
-	"os"
 )
 
 var (
 	// key: {clusterType}_{clusterName} value: Clientset
 	clientsetMap map[string]*kubernetes.Clientset
+	lock         sync.Mutex
 )
 
 func init() {
@@ -51,6 +54,8 @@ func AddClientsetFromBytes(clusterType, clusterName string, kubeconfig []byte) (
 	if err != nil {
 		return "", err
 	}
+	lock.Lock()
+	defer lock.Unlock()
 	clientsetMap[BuildMapKey(clusterType, clusterName)] = cs
 	return versionInfo.String(), nil
 }
