@@ -27,10 +27,14 @@ jobs:
 
       - name: Set commit short SHA
         id: vars
-        run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+        run: | 
+          cd $repo_name
+          echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          pwd
 
       - name: Build Docker image with tag
         run: |
+          cd $repo_name
           docker build -t $repo_name:${{ steps.vars.outputs.short_sha }} .
 
       - name: Stop and remove existing container
