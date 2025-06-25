@@ -6,7 +6,7 @@ RUN go env -w  GOPROXY=https://goproxy.cn,direct
 COPY . .
 RUN go build -o /app/flare-admin .
 
-FROM alpine:3.18
+FROM ubuntu:22.04
 LABEL authors="zyc"
 WORKDIR /app
 COPY --from=builder /app/flare-admin /app/flare-admin
