@@ -3,6 +3,7 @@ LABEL authors="zyc"
 
 WORKDIR /app
 RUN go env -w  GOPROXY=https://goproxy.cn,direct
+COPY . .
 RUN go build -o /app/flare-admin .
 
 FROM alpine:3.18

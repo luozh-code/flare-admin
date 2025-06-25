@@ -18,6 +18,7 @@ jobs:
     steps:
       - name: Checkout code From Gitee
         run: |
+          rm -rf $repo_name || true
           git clone -b dev git@gitee.com:zyc101cyz/$repo_name.git
           cd $repo_name
 
