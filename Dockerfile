@@ -10,6 +10,7 @@ FROM ubuntu:22.04
 LABEL authors="zyc"
 WORKDIR /app
 COPY --from=builder /app/flare-admin /app/flare-admin
+COPY application.yaml /app/application.yaml
 
 EXPOSE 8800
 CMD ["/app/flare-admin"]
