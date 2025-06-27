@@ -38,5 +38,10 @@ func (s *FlareHttpServer) RegisterRoute() error {
 		cluster.POST("/add", Wrapper(handler.AddClusterConfig))
 		cluster.POST("/delete", Wrapper(handler.DeleteClusterConfig))
 	}
+	// DDoS攻击
+	ddos := eng.Group("/ddos")
+	{
+		ddos.GET("/allflow", Wrapper(handler.GetAllDDoSFlows))
+	}
 	return nil
 }

@@ -200,3 +200,65 @@ func DeleteClusterConfig(ctx *gin.Context) (any, error) {
 	}
 
 }
+
+func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
+    flows := []model.DDoSFlow{
+    {
+		IP: "192.168.0.10", Protocol: 6, FlowDuration: 38994522, FwdPackets: 8, FlowType: "未知类型流量",
+		Time: time.Date(2025, 6, 21, 8, 42, 15, 150*1e6, time.UTC),
+	},
+	{
+		IP: "192.168.0.11", Protocol: 6, FlowDuration: 546328, FwdPackets: 7, FlowType: "正常流量",
+		Time: time.Date(2025, 6, 21, 8, 47, 3, 920*1e6, time.UTC), 
+	},
+	{
+		IP: "192.168.0.12", Protocol: 6, FlowDuration: 3, FwdPackets: 3, FlowType: "正常流量",
+		Time: time.Date(2025, 6, 21, 8, 52, 27, 10*1e6, time.UTC), 
+	},
+	{
+		IP: "192.168.0.20", Protocol: 17, FlowDuration: 216678, FwdPackets: 6, FlowType: "UDP攻击",
+		Time: time.Date(2025, 6, 21, 9, 3, 46, 380*1e6, time.UTC), 
+	},
+	{
+		IP: "192.168.0.21", Protocol: 17, FlowDuration: 2, FwdPackets: 2, FlowType: "MSSQL攻击",
+		Time: time.Date(2025, 6, 21, 9, 11, 8, 700*1e6, time.UTC), 
+	},
+	{
+		IP: "192.168.0.31", Protocol: 6, FlowDuration: 46521122, FwdPackets: 8, FlowType: "UDPLag攻击",
+		Time: time.Date(2025, 6, 21, 9, 18, 55, 500*1e6, time.UTC), 
+	},
+	{
+		IP: "192.168.0.32", Protocol: 6, FlowDuration: 39018861, FwdPackets: 8, FlowType: "未知类型流量",
+		Time: time.Date(2025, 6, 21, 9, 26, 11, 330*1e6, time.UTC), 
+	},
+	{
+		IP: "192.168.0.33", Protocol: 17, FlowDuration: 45301, FwdPackets: 2, FlowType: "正常流量",
+		Time: time.Date(2025, 6, 21, 9, 33, 42, 980*1e6, time.UTC), 
+	},
+	{
+		IP: "192.168.0.40", Protocol: 6, FlowDuration: 19014054, FwdPackets: 4, FlowType: "UDPLag攻击",
+		Time: time.Date(2025, 6, 21, 9, 10, 0, 150*1e6, time.UTC),
+	},
+	{
+		IP: "192.168.0.41", Protocol: 17, FlowDuration: 51, FwdPackets: 2, FlowType: "NetBIOS攻击",
+		Time: time.Date(2025, 6, 21, 9, 12, 30, 680*1e6, time.UTC),
+	},
+	{
+		IP: "192.168.0.42", Protocol: 17, FlowDuration: 4, FwdPackets: 2, FlowType: "LADP攻击",
+		Time: time.Date(2025, 6, 21, 9, 15, 45, 230*1e6, time.UTC),
+	},
+	{
+		IP: "192.168.0.43", Protocol: 17, FlowDuration: 32405, FwdPackets: 2, FlowType: "正常流量",
+		Time: time.Date(2025, 6, 21, 9, 18, 12, 120*1e6, time.UTC),
+	},
+	{
+		IP: "192.168.0.44", Protocol: 6, FlowDuration: 65277863, FwdPackets: 10, FlowType: "未知流量",
+		Time: time.Date(2025, 6, 21, 9, 20, 50, 510*1e6, time.UTC),
+	},
+
+
+
+    }
+
+    return flows, nil
+}
