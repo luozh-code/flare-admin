@@ -7,6 +7,7 @@ import (
 	"flare-admin/service"
 	"flare-admin/service/dto"
 	"net/netip"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -201,6 +202,19 @@ func DeleteClusterConfig(ctx *gin.Context) (any, error) {
 
 }
 
+func GetClusterMetaInfoByID(ctx *gin.Context) (any, error) {
+	clusterIDStr := ctx.Param("cluster_id")
+	if clusterIDStr == "" {
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[GetClusterMetaInfoByID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.GetClusterByID(ctx, int(clusterID))
+}
+
 func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
     flows := []model.DDoSFlow{
     {
@@ -209,31 +223,31 @@ func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
 	},
 	{
 		IP: "192.168.0.11", Protocol: 6, FlowDuration: 546328, FwdPackets: 7, FlowType: "正常流量",
-		Time: time.Date(2025, 6, 21, 8, 47, 3, 920*1e6, time.UTC), 
+		Time: time.Date(2025, 6, 21, 8, 47, 3, 920*1e6, time.UTC),
 	},
 	{
 		IP: "192.168.0.12", Protocol: 6, FlowDuration: 3, FwdPackets: 3, FlowType: "正常流量",
-		Time: time.Date(2025, 6, 21, 8, 52, 27, 10*1e6, time.UTC), 
+		Time: time.Date(2025, 6, 21, 8, 52, 27, 10*1e6, time.UTC),
 	},
 	{
 		IP: "192.168.0.20", Protocol: 17, FlowDuration: 216678, FwdPackets: 6, FlowType: "UDP攻击",
-		Time: time.Date(2025, 6, 21, 9, 3, 46, 380*1e6, time.UTC), 
+		Time: time.Date(2025, 6, 21, 9, 3, 46, 380*1e6, time.UTC),
 	},
 	{
 		IP: "192.168.0.21", Protocol: 17, FlowDuration: 2, FwdPackets: 2, FlowType: "MSSQL攻击",
-		Time: time.Date(2025, 6, 21, 9, 11, 8, 700*1e6, time.UTC), 
+		Time: time.Date(2025, 6, 21, 9, 11, 8, 700*1e6, time.UTC),
 	},
 	{
 		IP: "192.168.0.31", Protocol: 6, FlowDuration: 46521122, FwdPackets: 8, FlowType: "UDPLag攻击",
-		Time: time.Date(2025, 6, 21, 9, 18, 55, 500*1e6, time.UTC), 
+		Time: time.Date(2025, 6, 21, 9, 18, 55, 500*1e6, time.UTC),
 	},
 	{
 		IP: "192.168.0.32", Protocol: 6, FlowDuration: 39018861, FwdPackets: 8, FlowType: "未知类型流量",
-		Time: time.Date(2025, 6, 21, 9, 26, 11, 330*1e6, time.UTC), 
+		Time: time.Date(2025, 6, 21, 9, 26, 11, 330*1e6, time.UTC),
 	},
 	{
 		IP: "192.168.0.33", Protocol: 17, FlowDuration: 45301, FwdPackets: 2, FlowType: "正常流量",
-		Time: time.Date(2025, 6, 21, 9, 33, 42, 980*1e6, time.UTC), 
+		Time: time.Date(2025, 6, 21, 9, 33, 42, 980*1e6, time.UTC),
 	},
 	{
 		IP: "192.168.0.40", Protocol: 6, FlowDuration: 19014054, FwdPackets: 4, FlowType: "UDPLag攻击",
