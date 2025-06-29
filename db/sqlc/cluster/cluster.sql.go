@@ -34,12 +34,13 @@ func (q *Queries) AddClusterConfig(ctx context.Context, arg AddClusterConfigPara
 }
 
 const selectAllClusterInfo = `-- name: SelectAllClusterInfo :many
-select name, cluster_type, status, kube_version
+select id, name, cluster_type, status, kube_version
 from oteldemo.cluster_info
 where cluster_type = $1
 `
 
 type SelectAllClusterInfoRow struct {
+	ID          int32
 	Name        string
 	ClusterType string
 	Status      string
@@ -56,6 +57,7 @@ func (q *Queries) SelectAllClusterInfo(ctx context.Context, clustertype string) 
 	for rows.Next() {
 		var i SelectAllClusterInfoRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.Name,
 			&i.ClusterType,
 			&i.Status,
@@ -71,8 +73,35 @@ func (q *Queries) SelectAllClusterInfo(ctx context.Context, clustertype string) 
 	return items, nil
 }
 
+const selectSingleClusterConfigByID = `-- name: SelectSingleClusterConfigByID :one
+select id, name, cluster_type, kube_version, kubeconfig
+from oteldemo.cluster_info
+where id = $1
+`
+
+type SelectSingleClusterConfigByIDRow struct {
+	ID          int32
+	Name        string
+	ClusterType string
+	KubeVersion string
+	Kubeconfig  string
+}
+
+func (q *Queries) SelectSingleClusterConfigByID(ctx context.Context, id int32) (SelectSingleClusterConfigByIDRow, error) {
+	row := q.db.QueryRow(ctx, selectSingleClusterConfigByID, id)
+	var i SelectSingleClusterConfigByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.ClusterType,
+		&i.KubeVersion,
+		&i.Kubeconfig,
+	)
+	return i, err
+}
+
 const selectSingleClusterInfo = `-- name: SelectSingleClusterInfo :one
-select name, cluster_type, kube_version, kubeconfig
+select id, name, cluster_type, kube_version, kubeconfig
 from oteldemo.cluster_info
 where cluster_type = $1
   and name = $2
@@ -84,6 +113,7 @@ type SelectSingleClusterInfoParams struct {
 }
 
 type SelectSingleClusterInfoRow struct {
+	ID          int32
 	Name        string
 	ClusterType string
 	KubeVersion string
@@ -94,6 +124,7 @@ func (q *Queries) SelectSingleClusterInfo(ctx context.Context, arg SelectSingleC
 	row := q.db.QueryRow(ctx, selectSingleClusterInfo, arg.Clustertype, arg.Name)
 	var i SelectSingleClusterInfoRow
 	err := row.Scan(
+		&i.ID,
 		&i.Name,
 		&i.ClusterType,
 		&i.KubeVersion,

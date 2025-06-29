@@ -1,11 +1,21 @@
 package model
 
 type ClusterModel struct {
+	ID          int             `json:"id"`
 	Name        string          `json:"name"`
 	Type        string          `json:"type"`
 	Status      string          `json:"status"`
 	KubeVersion string          `json:"kube_version"`
 	Nodes       []NodeDescModel `json:"node"`
+}
+
+type ClusterMetaInfo struct {
+	ClusterModel ClusterModel    `json:"cluster_model"`
+	NameSpaces   []NameSpaceInfo `json:"namespaces"`
+}
+
+type NameSpaceInfo struct {
+	Name string `json:"name"`
 }
 
 type NodeDescModel struct {

@@ -8,25 +8,20 @@ import (
 	"flare-admin/http/model"
 	"flare-admin/service/external/k8s/clientset"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/sirupsen/logrus"
 	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
 )
 
 // getNodesByClusterName 获取指定K8s集群中的所有Node信息
 func (s *Service) getNodesByClusterName(clusterType, clusterName string) ([]model.NodeDescModel, error) {
 	// clusterName 用于获取对应的clientset
-	key := clientset.BuildMapKey(clusterType, clusterName)
-	cs, err := clientset.GetClientset(key)
-	if errors.Is(err, ecode.ErrClusterNotExists) {
-		if err = s.loadCluster(clusterName, clusterType); err != nil {
-			return nil, err
-		}
-	}
-	// 再次尝试获取
-	cs, err = clientset.GetClientset(key)
+	cs, err := s.getClientset(clusterType, clusterName)
 	if err != nil {
+		logrus.Errorf("[getNodesByClusterName] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterName, clusterType, err)
 		return nil, err
 	}
 
@@ -84,6 +79,7 @@ func (s *Service) GetAllClusterByType(ctx *gin.Context, clusterType string) ([]m
 			continue
 		}
 		res = append(res, model.ClusterModel{
+			ID:          int(each.ID),
 			Name:        each.Name,
 			Type:        each.ClusterType,
 			Status:      each.Status,
@@ -132,4 +128,65 @@ func (s *Service) DeleteClusterConfig(ctx *gin.Context, clusterType, name string
 	return model.DeleteClusterResponse{
 		Message: "未实现",
 	}, nil
+}
+
+func (s *Service) GetClusterByID(ctx *gin.Context, clusterID int) (model.ClusterMetaInfo, error) {
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[GetClusterByID] - [SelectSingleClusterConfigByID] - failed to select cluster by ID %d: %v", clusterID, err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.ClusterMetaInfo{}, ecode.ErrClusterNotExists
+		}
+		return model.ClusterMetaInfo{}, err
+	}
+	res := model.ClusterMetaInfo{}
+	// 获取该集群的node列表
+	nodes, err := s.getNodesByClusterName(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[GetClusterByID] - 获取节点node列表失败: %v", err)
+		return model.ClusterMetaInfo{}, err
+	}
+	res.ClusterModel.Nodes = nodes
+
+	// TODO: 获取该集群的命名空间
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[GetClusterByID] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return model.ClusterMetaInfo{}, err
+	}
+	list, err := cs.CoreV1().Namespaces().List(ctx, v1.ListOptions{})
+	if err != nil {
+		logrus.Errorf("[GetClusterByID] - [ListNamespaces] - failed to list namespaces for cluster %s: %v", clusterInfo.Name, err)
+		return model.ClusterMetaInfo{}, err
+	}
+	for _, ns := range list.Items {
+		res.NameSpaces = append(res.NameSpaces, model.NameSpaceInfo{
+			Name: ns.Name,
+		})
+	}
+
+	return res, nil
+
+}
+
+/*
+getCLientset 通过clusterType和clusterName获取对应的kubernetes.Clientset
+获取过程是懒加载的，首先尝试从内存中获取，若不存在，则从数据库中存储的kubeconfig中的获取，并存于map中
+
+注：该方法是线程安全的
+*/
+func (s *Service) getClientset(clusterType, clusterName string) (*kubernetes.Clientset, error) {
+	key := clientset.BuildMapKey(clusterType, clusterName)
+	cs, err := clientset.GetClientset(key)
+	if errors.Is(err, ecode.ErrClusterNotExists) {
+		if err = s.loadCluster(clusterName, clusterType); err != nil {
+			return nil, err
+		}
+	}
+	// 再次尝试获取
+	cs, err = clientset.GetClientset(key)
+	if err != nil {
+		return nil, err
+	}
+	return cs, nil
 }
