@@ -7,6 +7,7 @@ import (
 	"flare-admin/service"
 	"flare-admin/service/dto"
 	"net/netip"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -199,4 +200,17 @@ func DeleteClusterConfig(ctx *gin.Context) (any, error) {
 		return resp, nil
 	}
 
+}
+
+func GetClusterMetaInfoByID(ctx *gin.Context) (any, error) {
+	clusterIDStr := ctx.Param("cluster_id")
+	if clusterIDStr == "" {
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[GetClusterMetaInfoByID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.GetClusterByID(ctx, int(clusterID))
 }
