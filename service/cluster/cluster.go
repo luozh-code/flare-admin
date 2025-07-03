@@ -1,11 +1,15 @@
-package service
+package cluster
 
 import (
 	"context"
 	"errors"
+	"flare-admin/db/dao"
 	"flare-admin/db/sqlc/cluster"
 	"flare-admin/ecode"
 	"flare-admin/http/model"
+	"flare-admin/http/model/k8sresource"
+	"flare-admin/service/cluster/resource"
+	"flare-admin/service/dto/k8s"
 	"flare-admin/service/external/k8s/clientset"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -15,6 +19,21 @@ import (
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 )
+
+// Service 处理所有和集群、集群资源相关的操作
+type Service struct {
+	dao        *dao.DBTXQuery
+	Pod        *resource.PodService
+	Deployment *resource.DeploymentService
+}
+
+func New(dao *dao.DBTXQuery) *Service {
+	return &Service{
+		dao:        dao,
+		Pod:        resource.NewPodService(dao),
+		Deployment: &resource.DeploymentService{},
+	}
+}
 
 // getNodesByClusterName 获取指定K8s集群中的所有Node信息
 func (s *Service) getNodesByClusterName(clusterType, clusterName string) ([]model.NodeDescModel, error) {
@@ -113,7 +132,7 @@ func (s *Service) AddClusterConfig(ctx *gin.Context, name, kubeconfig, clusterTy
 		// 回滚map中的clientset
 		_ = clientset.DeleteMapKey(clientset.BuildMapKey(clusterType, name))
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.As(err, &pgErr) && pgErr.Code == ecode.ErrPgUniqueKey.String() {
 			err = ecode.ErrClusterNameExists
 		}
 		return model.AddClusterResponse{
@@ -166,7 +185,31 @@ func (s *Service) GetClusterByID(ctx *gin.Context, clusterID int) (model.Cluster
 	}
 
 	return res, nil
+}
 
+func (s *Service) CreatePodInClusterID(ctx *gin.Context, clusterID int, namespace string, pod k8sresource.PodInfo) (string, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[CreatePodInClusterID] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return "", err
+	}
+
+	// 2. 获取clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[CreatePodInClusterID] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return "", ecode.ErrClusterNotExists
+	}
+
+	// 3. 转换pod信息并创建
+	k8sPod := k8s.TransferPodModelToPod(&pod)
+	_, err = cs.CoreV1().Pods(namespace).Create(ctx, k8sPod, v1.CreateOptions{})
+	if err != nil {
+		logrus.Errorf("[CreatePodInClusterID] - [Create] - failed to create pod in cluster %s: %v", clusterInfo.Name, err)
+		return "", ecode.ErrCreateResource
+	}
+	return model.SuccessMessage, nil
 }
 
 /*
@@ -189,4 +232,13 @@ func (s *Service) getClientset(clusterType, clusterName string) (*kubernetes.Cli
 		return nil, err
 	}
 	return cs, nil
+}
+
+func (s *Service) LoadClusterConfigFromDB(ctx *gin.Context, clusterID int32) (string, error) {
+	info, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, clusterID)
+	if err != nil {
+		logrus.Errorf("[LoadClusterConfigFromDB] - [GetClusterByID] - failed to get cluster by ID %d: %v", clusterID, err)
+		return "", err
+	}
+	return clientset.AddClientsetFromBytes(info.ClusterType, info.Name, []byte(info.Kubeconfig))
 }
