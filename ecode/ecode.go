@@ -14,8 +14,10 @@ var (
 	ErrEnablePlugin    = RegisterError(92002, "启用插件失败")
 
 	// Cluster ecode
-	ErrClusterNameExists = RegisterError(93001, "集群名称已存在")
-	ErrClusterNotExists  = RegisterError(93002, "集群不存在")
+	ErrClusterNameExists       = RegisterError(93001, "集群名称已存在")
+	ErrClusterNotExists        = RegisterError(93002, "集群不存在")
+	ErrClusterResourceFetching = RegisterError(93003, "集群资源获取失败")
+	ErrCreateResource          = RegisterError(93004, "创建资源失败")
 )
 
 func init() {

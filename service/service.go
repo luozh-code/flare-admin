@@ -3,10 +3,12 @@ package service
 import (
 	"context"
 	"flare-admin/db/dao"
+	"flare-admin/service/cluster"
 	"sync"
 )
 
 var (
+	// Svc 是service层Service的单例，http层通过该单例访问service层方法
 	Svc           *Service
 	singletonOnce sync.Once
 )
@@ -19,8 +21,10 @@ func InitService(connectSource string) error {
 	return err
 }
 
+// Service 为service层核心对象，其中封装各个模块的Service函数供http层调用
 type Service struct {
-	dao *dao.DBTXQuery
+	dao     *dao.DBTXQuery
+	Cluster *cluster.Service
 }
 
 func New(connectSource string) (*Service, error) {
@@ -44,7 +48,9 @@ func New(connectSource string) (*Service, error) {
 		return nil, err
 	}
 
+	connPool := dao.NewDBTXQueryWithConnPool(pool)
 	return &Service{
-		dao: dao.NewDBTXQueryWithConnPool(pool),
+		dao:     connPool,
+		Cluster: cluster.New(connPool),
 	}, nil
 }

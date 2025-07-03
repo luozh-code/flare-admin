@@ -7,7 +7,7 @@ import (
 	"flare-admin/db/dao"
 	"flare-admin/db/sqlc/reversesh"
 	"flare-admin/ecode"
-	"flare-admin/service/dto"
+	"flare-admin/service/dto/micro"
 	"flare-admin/service/external/hclient"
 	"fmt"
 	"github.com/gin-gonic/gin"
@@ -18,12 +18,12 @@ import (
 	"net/http"
 )
 
-func (s *Service) GetAllReverseSgConfig(ctx *gin.Context) ([]dto.ReverseShConfigDTO, error) {
+func (s *Service) GetAllReverseSgConfig(ctx *gin.Context) ([]micro.ReverseShConfigDTO, error) {
 	configs, err := s.dao.ReverseSh.SelectAllConfig(ctx)
 	if err != nil {
 		logrus.Errorf("[service] - [GetAllPattern] - failed to get all pattern: %v", err)
 	}
-	return dto.ReverseShConfigDao2DTOs(configs), nil
+	return micro.ReverseShConfigDao2DTOs(configs), nil
 }
 
 // AddReverseShConfig 返回false代表违反唯一键约束
