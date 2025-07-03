@@ -1,4 +1,4 @@
-package dto
+package micro
 
 import (
 	"flare-admin/db/sqlc/micro"

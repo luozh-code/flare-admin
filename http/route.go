@@ -39,8 +39,19 @@ func (s *FlareHttpServer) RegisterRoute() error {
 		cluster.POST("/add", Wrapper(handler.AddClusterConfig))
 		cluster.POST("/delete", Wrapper(handler.DeleteClusterConfig))
 
+		// 集群clientset从数据库中捞出来，进入集群视图前一定需要调用该接口
+		cluster.POST("/loadconfig/:cluster_id", Wrapper(handler.LoadClusterConfigFromDB))
+
 		// 单个集群
 		cluster.GET("/get/:cluster_id", Wrapper(handler.GetClusterMetaInfoByID))
+
+		// pod
+		pod := cluster.Group("/pod")
+		{
+			pod.GET("/list/:cluster_id/:namespace", Wrapper(handler.GetAllPodsInNamespace))
+			pod.POST("/create/:cluster_id", Wrapper(handler.CreatePodInClusterID))
+		}
+
 	}
 	// DDoS攻击
 	ddos := eng.Group("/ddos")

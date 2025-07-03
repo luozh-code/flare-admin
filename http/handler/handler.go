@@ -3,9 +3,10 @@ package handler
 import (
 	"flare-admin/ecode"
 	"flare-admin/http/model"
+	"flare-admin/http/model/k8sresource"
 	"flare-admin/http/request"
 	"flare-admin/service"
-	"flare-admin/service/dto"
+	"flare-admin/service/dto/micro"
 	"net/netip"
 	"strconv"
 	"time"
@@ -28,7 +29,7 @@ func AddPattern(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[AddPatternResult] - [ShouldBindJSON] - failed to bind json: %v", err)
 		return nil, ecode.ErrRequestParam
 	}
-	return service.Svc.AddPattern(ctx, dto.AddPatternRequest2DTO(&req))
+	return service.Svc.AddPattern(ctx, micro.AddPatternRequest2DTO(&req))
 }
 
 func GetAllPatternMatchResult(ctx *gin.Context) (any, error) {
@@ -60,7 +61,7 @@ func AddPatternResult(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[AddPatternResult] - [ShouldBindJSON] - failed to bind json: %v", err)
 		return nil, ecode.ErrRequestParam
 	}
-	return service.Svc.AddPatternMatchResult(ctx, dto.PatternMatchResultRequest2DTO(&req))
+	return service.Svc.AddPatternMatchResult(ctx, micro.PatternMatchResultRequest2DTO(&req))
 }
 
 func GetAllReverseShConfig(ctx *gin.Context) (any, error) {
@@ -153,7 +154,7 @@ func GetAllCluster(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[GetAllCluster] - [Type] - invalid type: %s", req.Type)
 		return nil, ecode.ErrRequestParam
 	}
-	return service.Svc.GetAllClusterByType(ctx, req.Type)
+	return service.Svc.Cluster.GetAllClusterByType(ctx, req.Type)
 }
 
 func AddClusterConfig(ctx *gin.Context) (any, error) {
@@ -171,7 +172,7 @@ func AddClusterConfig(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[AddClusterConfig] - [Name/KubeConfigContent] - name or kubeconfig content is empty")
 		return nil, ecode.ErrRequestParam
 	}
-	if res, err := service.Svc.AddClusterConfig(ctx, req.Name, req.KubeConfigContent, req.ClusterType); err != nil {
+	if res, err := service.Svc.Cluster.AddClusterConfig(ctx, req.Name, req.KubeConfigContent, req.ClusterType); err != nil {
 		return nil, err
 	} else {
 		return res, nil
@@ -193,7 +194,7 @@ func DeleteClusterConfig(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[DeleteClusterConfig] - [Name] - name is empty")
 		return nil, ecode.ErrRequestParam
 	}
-	if resp, err := service.Svc.DeleteClusterConfig(ctx, req.ClusterType, req.Name); err != nil {
+	if resp, err := service.Svc.Cluster.DeleteClusterConfig(ctx, req.ClusterType, req.Name); err != nil {
 		logrus.Errorf("[DeleteClusterConfig] - [DeleteClusterConfig] - failed to delete cluster config: %v", err)
 		return nil, err
 	} else {
@@ -212,67 +213,117 @@ func GetClusterMetaInfoByID(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[GetClusterMetaInfoByID] - [ParseInt] - failed to parse cluster_id: %v", err)
 		return nil, ecode.ErrRequestParam
 	}
-	return service.Svc.GetClusterByID(ctx, int(clusterID))
+	return service.Svc.Cluster.GetClusterByID(ctx, int(clusterID))
 }
 
 func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
-    flows := []model.DDoSFlow{
-    {
-		IP: "192.168.0.10", Protocol: 6, FlowDuration: 38994522, FwdPackets: 8, FlowType: "未知类型流量",
-		Time: time.Date(2025, 6, 21, 8, 42, 15, 150*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.11", Protocol: 6, FlowDuration: 546328, FwdPackets: 7, FlowType: "正常流量",
-		Time: time.Date(2025, 6, 21, 8, 47, 3, 920*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.12", Protocol: 6, FlowDuration: 3, FwdPackets: 3, FlowType: "正常流量",
-		Time: time.Date(2025, 6, 21, 8, 52, 27, 10*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.20", Protocol: 17, FlowDuration: 216678, FwdPackets: 6, FlowType: "UDP攻击",
-		Time: time.Date(2025, 6, 21, 9, 3, 46, 380*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.21", Protocol: 17, FlowDuration: 2, FwdPackets: 2, FlowType: "MSSQL攻击",
-		Time: time.Date(2025, 6, 21, 9, 11, 8, 700*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.31", Protocol: 6, FlowDuration: 46521122, FwdPackets: 8, FlowType: "UDPLag攻击",
-		Time: time.Date(2025, 6, 21, 9, 18, 55, 500*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.32", Protocol: 6, FlowDuration: 39018861, FwdPackets: 8, FlowType: "未知类型流量",
-		Time: time.Date(2025, 6, 21, 9, 26, 11, 330*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.33", Protocol: 17, FlowDuration: 45301, FwdPackets: 2, FlowType: "正常流量",
-		Time: time.Date(2025, 6, 21, 9, 33, 42, 980*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.40", Protocol: 6, FlowDuration: 19014054, FwdPackets: 4, FlowType: "UDPLag攻击",
-		Time: time.Date(2025, 6, 21, 9, 10, 0, 150*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.41", Protocol: 17, FlowDuration: 51, FwdPackets: 2, FlowType: "NetBIOS攻击",
-		Time: time.Date(2025, 6, 21, 9, 12, 30, 680*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.42", Protocol: 17, FlowDuration: 4, FwdPackets: 2, FlowType: "LADP攻击",
-		Time: time.Date(2025, 6, 21, 9, 15, 45, 230*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.43", Protocol: 17, FlowDuration: 32405, FwdPackets: 2, FlowType: "正常流量",
-		Time: time.Date(2025, 6, 21, 9, 18, 12, 120*1e6, time.UTC),
-	},
-	{
-		IP: "192.168.0.44", Protocol: 6, FlowDuration: 65277863, FwdPackets: 10, FlowType: "未知流量",
-		Time: time.Date(2025, 6, 21, 9, 20, 50, 510*1e6, time.UTC),
-	},
+	flows := []model.DDoSFlow{
+		{
+			IP: "192.168.0.10", Protocol: 6, FlowDuration: 38994522, FwdPackets: 8, FlowType: "未知类型流量",
+			Time: time.Date(2025, 6, 21, 8, 42, 15, 150*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.11", Protocol: 6, FlowDuration: 546328, FwdPackets: 7, FlowType: "正常流量",
+			Time: time.Date(2025, 6, 21, 8, 47, 3, 920*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.12", Protocol: 6, FlowDuration: 3, FwdPackets: 3, FlowType: "正常流量",
+			Time: time.Date(2025, 6, 21, 8, 52, 27, 10*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.20", Protocol: 17, FlowDuration: 216678, FwdPackets: 6, FlowType: "UDP攻击",
+			Time: time.Date(2025, 6, 21, 9, 3, 46, 380*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.21", Protocol: 17, FlowDuration: 2, FwdPackets: 2, FlowType: "MSSQL攻击",
+			Time: time.Date(2025, 6, 21, 9, 11, 8, 700*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.31", Protocol: 6, FlowDuration: 46521122, FwdPackets: 8, FlowType: "UDPLag攻击",
+			Time: time.Date(2025, 6, 21, 9, 18, 55, 500*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.32", Protocol: 6, FlowDuration: 39018861, FwdPackets: 8, FlowType: "未知类型流量",
+			Time: time.Date(2025, 6, 21, 9, 26, 11, 330*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.33", Protocol: 17, FlowDuration: 45301, FwdPackets: 2, FlowType: "正常流量",
+			Time: time.Date(2025, 6, 21, 9, 33, 42, 980*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.40", Protocol: 6, FlowDuration: 19014054, FwdPackets: 4, FlowType: "UDPLag攻击",
+			Time: time.Date(2025, 6, 21, 9, 10, 0, 150*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.41", Protocol: 17, FlowDuration: 51, FwdPackets: 2, FlowType: "NetBIOS攻击",
+			Time: time.Date(2025, 6, 21, 9, 12, 30, 680*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.42", Protocol: 17, FlowDuration: 4, FwdPackets: 2, FlowType: "LADP攻击",
+			Time: time.Date(2025, 6, 21, 9, 15, 45, 230*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.43", Protocol: 17, FlowDuration: 32405, FwdPackets: 2, FlowType: "正常流量",
+			Time: time.Date(2025, 6, 21, 9, 18, 12, 120*1e6, time.UTC),
+		},
+		{
+			IP: "192.168.0.44", Protocol: 6, FlowDuration: 65277863, FwdPackets: 10, FlowType: "未知流量",
+			Time: time.Date(2025, 6, 21, 9, 20, 50, 510*1e6, time.UTC),
+		},
+	}
 
+	return flows, nil
+}
 
+func LoadClusterConfigFromDB(ctx *gin.Context) (any, error) {
+	var (
+		clusterIDStr string
+	)
+	clusterIDStr = ctx.Param("cluster_id")
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[LoadClusterConfigFromDB] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.LoadClusterConfigFromDB(ctx, int32(clusterID))
+}
 
-    }
+func GetAllPodsInNamespace(ctx *gin.Context) (any, error) {
+	var (
+		namespace string
+		clusterID string
+	)
+	namespace = ctx.Param("namespace")
+	if namespace == "" {
+		logrus.Errorf("[GetAllPodsInNamespace] - namespace is empty")
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID = ctx.Param("cluster_id")
+	if clusterID == "" {
+		logrus.Errorf("[GetAllPodsInNamespace] - cluster_id is empty")
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.Pod.ListPodsByClusterID(ctx, clusterID, namespace)
+}
 
-    return flows, nil
+func CreatePodInClusterID(ctx *gin.Context) (any, error) {
+	var (
+		clusterIDStr string
+		podInfo      k8sresource.PodInfo
+	)
+
+	clusterIDStr = ctx.Param("cluster_id")
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[CreatePodInClusterID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+
+	if err = ctx.ShouldBindJSON(&podInfo); err != nil {
+		logrus.Errorf("[CreatePodInClusterID] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+
+	return service.Svc.Cluster.CreatePodInClusterID(ctx, int(clusterID), podInfo.MetaData.Namespace, podInfo)
+
 }
