@@ -4,7 +4,7 @@ from oteldemo.cluster_info
 where cluster_type = sqlc.arg(clusterType);
 
 -- name: SelectSingleClusterInfo :one
-select id, name, cluster_type, kube_version, kubeconfig
+select id, name, cluster_type, kube_version, kubeconfig, status
 from oteldemo.cluster_info
 where cluster_type = sqlc.arg(clusterType)
   and name = sqlc.arg(name);
@@ -14,6 +14,6 @@ insert into oteldemo.cluster_info(cluster_type, status, name, kubeconfig, kube_v
 values (sqlc.arg(clusterType), sqlc.arg(status), sqlc.arg(name), sqlc.arg(kubeconfig), sqlc.arg(kubeVersion));
 
 -- name: SelectSingleClusterConfigByID :one
-select id, name, cluster_type, kube_version, kubeconfig
+select id, name, cluster_type, kube_version, kubeconfig, status
 from oteldemo.cluster_info
 where id = sqlc.arg(id);

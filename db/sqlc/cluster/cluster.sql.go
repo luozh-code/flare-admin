@@ -74,7 +74,7 @@ func (q *Queries) SelectAllClusterInfo(ctx context.Context, clustertype string) 
 }
 
 const selectSingleClusterConfigByID = `-- name: SelectSingleClusterConfigByID :one
-select id, name, cluster_type, kube_version, kubeconfig
+select id, name, cluster_type, kube_version, kubeconfig, status
 from oteldemo.cluster_info
 where id = $1
 `
@@ -85,6 +85,7 @@ type SelectSingleClusterConfigByIDRow struct {
 	ClusterType string
 	KubeVersion string
 	Kubeconfig  string
+	Status      string
 }
 
 func (q *Queries) SelectSingleClusterConfigByID(ctx context.Context, id int32) (SelectSingleClusterConfigByIDRow, error) {
@@ -96,12 +97,13 @@ func (q *Queries) SelectSingleClusterConfigByID(ctx context.Context, id int32) (
 		&i.ClusterType,
 		&i.KubeVersion,
 		&i.Kubeconfig,
+		&i.Status,
 	)
 	return i, err
 }
 
 const selectSingleClusterInfo = `-- name: SelectSingleClusterInfo :one
-select id, name, cluster_type, kube_version, kubeconfig
+select id, name, cluster_type, kube_version, kubeconfig, status
 from oteldemo.cluster_info
 where cluster_type = $1
   and name = $2
@@ -118,6 +120,7 @@ type SelectSingleClusterInfoRow struct {
 	ClusterType string
 	KubeVersion string
 	Kubeconfig  string
+	Status      string
 }
 
 func (q *Queries) SelectSingleClusterInfo(ctx context.Context, arg SelectSingleClusterInfoParams) (SelectSingleClusterInfoRow, error) {
@@ -129,6 +132,7 @@ func (q *Queries) SelectSingleClusterInfo(ctx context.Context, arg SelectSingleC
 		&i.ClusterType,
 		&i.KubeVersion,
 		&i.Kubeconfig,
+		&i.Status,
 	)
 	return i, err
 }
