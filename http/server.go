@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flare-admin/config/common"
 	"fmt"
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"net/http"
@@ -38,6 +39,7 @@ type FlareHttpServer struct {
 func NewFlareHttpServer(config *common.Config) (*FlareHttpServer, error) {
 	server := gin.New()
 	server.Use(gin.Recovery())
+	server.Use(Cors())
 
 	flareHttpServer := &FlareHttpServer{
 		engine:       server,
@@ -79,4 +81,16 @@ func (s *FlareHttpServer) Run() error {
 	}
 	logrus.Infof("[FlareHttpServer] - [Run] - server shutdown gracefully")
 	return nil
+}
+
+func Cors() gin.HandlerFunc {
+	c := cors.Config{
+		AllowOrigins:     []string{"http://127.0.0.1:8800", "http://localhost:8800", "http://10.176.40.186:8800"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Content-Type", "Authorization"},
+		ExposeHeaders:    []string{"Content-Length", "Authorization"},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	}
+	return cors.New(c)
 }

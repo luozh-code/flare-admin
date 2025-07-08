@@ -1,0 +1,51 @@
+name: Deploy Go Project to Docker
+
+on:
+  push:
+    branches:
+      - dev
+
+jobs:
+  deploy:
+
+    env:
+      repo_name: flare-admin
+      image_name: flare-admin
+      container_name: flare-admin
+
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code From Gitee
+        run: |
+          pwd
+          ls
+          rm -rf $repo_name || true
+          git clone -b dev git@gitee.com:zyc101cyz/$repo_name.git
+          cd $repo_name
+          pwd
+
+      - name: Set commit short SHA
+        id: vars
+        run: | 
+          cd $repo_name
+          echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          pwd
+
+      - name: Build Docker image with tag
+        run: |
+          cd $repo_name
+          docker build -t $repo_name:${{ steps.vars.outputs.short_sha }} .
+
+      - name: Stop and remove existing container
+        run: |
+          docker stop $container_name || true
+          docker rm $container_name || true
+
+      - name: Run container with commit-based tag
+        run: |
+          docker run -d \
+            --name $container_name \
+            --network host \
+            -p 8800:8800 \
+            $image_name:${{ steps.vars.outputs.short_sha }}
