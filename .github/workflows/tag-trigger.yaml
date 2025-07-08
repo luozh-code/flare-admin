@@ -1,0 +1,25 @@
+name: tag-trigger.yaml
+on:
+  push:
+    tags:
+      - 'v*'
+jobs:
+  trigger-argo:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code From Gitee
+        run: |
+          pwd
+          ls
+          rm -rf $repo_name || true
+          git clone git@gitee.com:zyc101cyz/$repo_name.git
+          cd $repo_name
+          git checkout ${{ github.ref }}
+          pwd
+      - name: Submit argo workflow
+        run: |
+          cd $repo_name
+          echo "Submitting Argo workflow for tag ${{ github.ref }}"
+          KUBECONFIG=/etc/kubernetes/admin.conf
+          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github. ref }}" --watch
+          echo "Argo workflow submitted successfully"

@@ -32,3 +32,13 @@ type AddClusterResponse struct {
 type DeleteClusterResponse struct {
 	Message string `json:"message"`
 }
+
+type ClusterResourceRatioModel struct {
+	ResourceRatioMap map[string]ResourceRatio `json:"resource_ratio_map"`
+}
+
+type ResourceRatio struct {
+	Used  float64 `json:"used"`
+	Total float64 `json:"total"`
+	Unit  string  `json:"unit"`
+}

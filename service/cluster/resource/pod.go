@@ -8,7 +8,6 @@ import (
 	"flare-admin/service/external/k8s/clientset"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
-	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"strconv"
 )
@@ -18,7 +17,7 @@ type PodService struct {
 }
 
 // ListPods 列出指定集群中的所有Pod, clusterKet使用clientset包中的BuildClusterKey方法生成, namespace = ""表示所有命名空间
-func (s *PodService) ListPods(ctx *gin.Context, csKey string, namespace string, kubeconfig []byte) ([]corev1.Pod, error) {
+func (s *PodService) ListPods(ctx *gin.Context, csKey string, namespace string, kubeconfig []byte) ([]k8sresource.PodInfo, error) {
 	cs, err := clientset.GetClientset(csKey)
 	if err != nil {
 		if _, err = clientset.AddClientsetFromBytesByKey(csKey, kubeconfig); err != nil {
@@ -35,10 +34,15 @@ func (s *PodService) ListPods(ctx *gin.Context, csKey string, namespace string, 
 		return nil, ecode.ErrClusterResourceFetching
 	}
 
-	return list.Items, nil
+	podInfoList := make([]k8sresource.PodInfo, 0, len(list.Items))
+	for _, pod := range list.Items {
+		model := k8s.TransferPodToPodModel(&pod)
+		podInfoList = append(podInfoList, *model)
+	}
+	return podInfoList, nil
 }
 
-func (s *PodService) ListPodsByClusterID(ctx *gin.Context, clusterID string, namespace string) ([]corev1.Pod, error) {
+func (s *PodService) ListPodsByClusterID(ctx *gin.Context, clusterID string, namespace string) ([]k8sresource.PodInfo, error) {
 	id, err := strconv.ParseInt(clusterID, 10, 32)
 	if err != nil {
 		return nil, ecode.ErrRequestParam

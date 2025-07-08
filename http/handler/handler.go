@@ -216,6 +216,19 @@ func GetClusterMetaInfoByID(ctx *gin.Context) (any, error) {
 	return service.Svc.Cluster.GetClusterByID(ctx, int(clusterID))
 }
 
+func GetClusterResourceByID(ctx *gin.Context) (any, error) {
+	clusterIDStr := ctx.Param("cluster_id")
+	if clusterIDStr == "" {
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.GetClusterResourceByID(ctx, int(clusterID))
+}
+
 func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
 	flows := []model.DDoSFlow{
 		{
