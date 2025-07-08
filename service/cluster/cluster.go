@@ -18,6 +18,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/tools/clientcmd"
+	metrics "k8s.io/metrics/pkg/client/clientset/versioned"
 )
 
 // Service 处理所有和集群、集群资源相关的操作
@@ -159,6 +161,11 @@ func (s *Service) GetClusterByID(ctx *gin.Context, clusterID int) (model.Cluster
 		return model.ClusterMetaInfo{}, err
 	}
 	res := model.ClusterMetaInfo{}
+	res.ClusterModel.ID = int(clusterInfo.ID)
+	res.ClusterModel.Name = clusterInfo.Name
+	res.ClusterModel.Status = clusterInfo.Status
+	res.ClusterModel.Type = clusterInfo.ClusterType
+	res.ClusterModel.KubeVersion = clusterInfo.KubeVersion
 	// 获取该集群的node列表
 	nodes, err := s.getNodesByClusterName(clusterInfo.ClusterType, clusterInfo.Name)
 	if err != nil {
@@ -185,6 +192,95 @@ func (s *Service) GetClusterByID(ctx *gin.Context, clusterID int) (model.Cluster
 	}
 
 	return res, nil
+}
+
+func (s *Service) GetClusterResourceByID(ctx *gin.Context, clusterID int) (model.ClusterResourceRatioModel, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return model.ClusterResourceRatioModel{}, err
+	}
+
+	// 2. 获取metric-clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return model.ClusterResourceRatioModel{}, ecode.ErrClusterNotExists
+	}
+	metricsCs, err := s.buildMetricClientset([]byte(clusterInfo.Kubeconfig))
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [BuildMetricClientset] - failed to build metrics clientset for cluster %s: %v", clusterInfo.Name, err)
+		return model.ClusterResourceRatioModel{}, ecode.ErrClusterResourceFetching
+	}
+
+	// 3. 获取集群资源信息
+	resourceRatioMap := make(map[string]model.ResourceRatio)
+	var (
+		totalCPU, allocatableCPU       int64
+		totalMemory, allocatableMemory int64
+		totalPods, allocatablePods     int
+	)
+
+	metricsNodeList, err := metricsCs.MetricsV1beta1().NodeMetricses().List(context.TODO(), v1.ListOptions{})
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [ListNodes] - failed to list nodes for cluster %s: %v", clusterInfo.Name, err)
+		return model.ClusterResourceRatioModel{}, ecode.ErrClusterResourceFetching
+	}
+	for _, node := range metricsNodeList.Items {
+		// 3.1 获取CPU容量信息
+		allocatableCPU += node.Usage.Cpu().MilliValue()
+		// 3.2 获取内存容量信息
+		allocatableMemory += node.Usage.Memory().Value()
+		// 3.3 获取Pod容量信息（很不幸，这里拿不到）
+		//logrus.Infof("[GetClusterResourceByID] - [ListNodes] - node %s allocatable pods: %v", node.Name, node.Usage.Pods())
+		//allocatablePods += int(node.Usage.Pods().Size())
+	}
+
+	// Pod的指标从这里拿吧
+	podsList, err := metricsCs.MetricsV1beta1().PodMetricses("").List(context.TODO(), v1.ListOptions{})
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [ListPods] - failed to list pods for cluster %s: %v", clusterInfo.Name, err)
+		return model.ClusterResourceRatioModel{}, ecode.ErrClusterResourceFetching
+	}
+	allocatablePods += len(podsList.Items)
+
+	nodeList, err := cs.CoreV1().Nodes().List(context.TODO(), v1.ListOptions{})
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [ListNodes] - failed to list nodes for cluster %s: %v", clusterInfo.Name, err)
+		return model.ClusterResourceRatioModel{}, ecode.ErrClusterResourceFetching
+	}
+	for _, node := range nodeList.Items {
+		// 3.4 获取CPU总量信息
+		if cpuQuantity, ok := node.Status.Capacity[corev1.ResourceCPU]; ok {
+			totalCPU += cpuQuantity.MilliValue()
+		}
+		// 3.5 获取内存总量信息
+		if memoryQuantity, ok := node.Status.Capacity[corev1.ResourceMemory]; ok {
+			totalMemory += memoryQuantity.Value()
+		}
+		// 3.6 获取Pod总量信息
+		if podQuantity, ok := node.Status.Capacity[corev1.ResourcePods]; ok {
+			totalPods += int(podQuantity.Value())
+		}
+	}
+
+	resourceRatioMap["cpu"] = model.ResourceRatio{
+		Used:  float64(allocatableCPU) / 1000,
+		Total: float64(totalCPU) / 1000,
+		Unit:  "Cores",
+	}
+	resourceRatioMap["memory"] = model.ResourceRatio{
+		Used:  float64(allocatableMemory) / (1024 * 1024 * 1024),
+		Total: float64(totalMemory) / (1024 * 1024 * 1024),
+		Unit:  "GiB",
+	}
+	resourceRatioMap["pods"] = model.ResourceRatio{
+		Used:  float64(allocatablePods),
+		Total: float64(totalPods),
+		Unit:  "Pods",
+	}
+	return model.ClusterResourceRatioModel{ResourceRatioMap: resourceRatioMap}, nil
 }
 
 func (s *Service) CreatePodInClusterID(ctx *gin.Context, clusterID int, namespace string, pod k8sresource.PodInfo) (string, error) {
@@ -232,6 +328,21 @@ func (s *Service) getClientset(clusterType, clusterName string) (*kubernetes.Cli
 		return nil, err
 	}
 	return cs, nil
+}
+
+func (s *Service) buildMetricClientset(kubeconfig []byte) (*metrics.Clientset, error) {
+	cfg, err := clientcmd.RESTConfigFromKubeConfig(kubeconfig)
+	if err != nil {
+		logrus.Errorf("[buildMetricClientset] - [BuildConfigFromBytes] - failed to build config from kubeconfig bytes: %v", err)
+		return nil, err
+	}
+	// 创建metrics客户端
+	metricsClient, err := metrics.NewForConfig(cfg)
+	if err != nil {
+		logrus.Errorf("[buildMetricClientset] - [NewForConfig] - failed to create metrics client: %v", err)
+		return nil, err
+	}
+	return metricsClient, nil
 }
 
 func (s *Service) LoadClusterConfigFromDB(ctx *gin.Context, clusterID int32) (string, error) {

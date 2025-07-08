@@ -67,3 +67,62 @@ func TransferResourceRequirementsToResourceList(reqs map[string]string) corev1.R
 	}
 	return res
 }
+
+func TransferPodToPodModel(pod *corev1.Pod) *k8sresource.PodInfo {
+	p := &k8sresource.PodInfo{
+		MetaData: k8sresource.Metadata{
+			Name:        pod.ObjectMeta.Name,
+			Namespace:   pod.ObjectMeta.Namespace,
+			UID:         string(pod.ObjectMeta.UID),
+			Labels:      pod.ObjectMeta.Labels,
+			Annotations: pod.ObjectMeta.Annotations,
+		},
+		Spec: k8sresource.PodSpec{
+			Containers: make([]k8sresource.Container, 0),
+		},
+	}
+	for _, container := range pod.Spec.Containers {
+		p.Spec.Containers = append(p.Spec.Containers, k8sresource.Container{
+			Name:  container.Name,
+			Image: container.Image,
+			Args:  container.Args,
+			Ports: TransferContainerPortToPortModel(container.Ports),
+			Env:   TransferEnvVarToEnvModel(container.Env),
+			Resources: k8sresource.Resources{
+				Requests: TransferResourceListToResourceRequirements(container.Resources.Requests),
+				Limits:   TransferResourceListToResourceRequirements(container.Resources.Limits),
+			},
+		})
+	}
+	return p
+}
+func TransferContainerPortToPortModel(ports []corev1.ContainerPort) []k8sresource.ContainerPort {
+	res := make([]k8sresource.ContainerPort, 0, len(ports))
+	for _, port := range ports {
+		res = append(res, k8sresource.ContainerPort{
+			Name:          port.Name,
+			ContainerPort: int(port.ContainerPort),
+			Protocol:      string(port.Protocol),
+		})
+	}
+	return res
+}
+func TransferEnvVarToEnvModel(envs []corev1.EnvVar) []k8sresource.EnvVar {
+	res := make([]k8sresource.EnvVar, 0, len(envs))
+	for _, env := range envs {
+		res = append(res, k8sresource.EnvVar{
+			Name:  env.Name,
+			Value: env.Value,
+		})
+	}
+	return res
+}
+func TransferResourceListToResourceRequirements(reqs corev1.ResourceList) map[string]string {
+	res := make(map[string]string)
+	for k, v := range reqs {
+		if v.String() != "" {
+			res[string(k)] = v.String() // 传值不正确会导致panic,前端一定要保证好！
+		}
+	}
+	return res
+}
