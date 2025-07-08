@@ -2,21 +2,21 @@ package service
 
 import (
 	"flare-admin/db/sqlc/micro"
-	"flare-admin/service/dto"
+	micro2 "flare-admin/service/dto/micro"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/sirupsen/logrus"
 )
 
-func (s *Service) GetAllPattern(ctx *gin.Context) ([]dto.PatternDTO, error) {
+func (s *Service) GetAllPattern(ctx *gin.Context) ([]micro2.PatternDTO, error) {
 	patterns, err := s.dao.Micro.SelectAllPattern(ctx)
 	if err != nil {
 		logrus.Errorf("[service] - [GetAllPattern] - failed to get all pattern: %v", err)
 	}
-	return dto.PatternDao2DTOs(patterns), nil
+	return micro2.PatternDao2DTOs(patterns), nil
 }
 
-func (s *Service) AddPattern(ctx *gin.Context, patternDto *dto.PatternDTO) (any, error) {
+func (s *Service) AddPattern(ctx *gin.Context, patternDto *micro2.PatternDTO) (any, error) {
 	id, err := s.dao.Micro.InsertPattern(ctx, micro.InsertPatternParams{
 		Name:        patternDto.Name,
 		Description: patternDto.Desc,
@@ -28,7 +28,7 @@ func (s *Service) AddPattern(ctx *gin.Context, patternDto *dto.PatternDTO) (any,
 	return id, err
 }
 
-func (s *Service) AddPatternMatchResult(ctx *gin.Context, resultDTO *dto.PatternMatchResultDTO) (any, error) {
+func (s *Service) AddPatternMatchResult(ctx *gin.Context, resultDTO *micro2.PatternMatchResultDTO) (any, error) {
 	invokeTime := pgtype.Timestamp{}
 
 	err := invokeTime.UnmarshalJSON([]byte(resultDTO.InvokeTime.String()))

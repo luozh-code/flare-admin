@@ -1,0 +1,13 @@
+name: Keep Runner Alive
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # 每天 UTC 0 点运行一次
+  workflow_dispatch:     # 允许手动触发
+
+jobs:
+  keepalive:
+    runs-on: self-hosted
+    steps:
+      - name: Keep alive
+        run: echo "I'm alive!"
