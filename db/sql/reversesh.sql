@@ -11,3 +11,7 @@ select node_ip, plugin_enabled from oteldemo.reversesh where node_ip = sqlc.arg(
 -- name: UpdateConfig :many
 update oteldemo.reversesh set plugin_enabled = sqlc.arg(plugin_enabled) where node_ip = sqlc.arg(node_ip)
     returning *;
+
+-- name: InsertReverseShellRecord :one
+insert into oteldemo.reversesh_record(cybertwin_id, syscall, node_name) values (sqlc.arg(cybertwin_id), sqlc.arg(syscall), sqlc.arg(node_name))
+    returning *;

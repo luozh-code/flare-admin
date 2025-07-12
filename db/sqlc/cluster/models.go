@@ -46,3 +46,11 @@ type OteldemoReversesh struct {
 	PluginEnabled bool
 	CreateAt      pgtype.Timestamp
 }
+
+// 反弹shell唤起记录
+type OteldemoReverseshRecord struct {
+	ID          int32
+	CybertwinID int32
+	Syscall     string
+	NodeName    string
+}
