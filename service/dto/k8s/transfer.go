@@ -5,6 +5,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"time"
 )
 
 func TransferPodModelToPod(pod *k8sresource.PodInfo) *corev1.Pod {
@@ -71,14 +72,20 @@ func TransferResourceRequirementsToResourceList(reqs map[string]string) corev1.R
 func TransferPodToPodModel(pod *corev1.Pod) *k8sresource.PodInfo {
 	p := &k8sresource.PodInfo{
 		MetaData: k8sresource.Metadata{
-			Name:        pod.ObjectMeta.Name,
-			Namespace:   pod.ObjectMeta.Namespace,
-			UID:         string(pod.ObjectMeta.UID),
-			Labels:      pod.ObjectMeta.Labels,
-			Annotations: pod.ObjectMeta.Annotations,
+			Name:              pod.ObjectMeta.Name,
+			Namespace:         pod.ObjectMeta.Namespace,
+			UID:               string(pod.ObjectMeta.UID),
+			Labels:            pod.ObjectMeta.Labels,
+			CreationTimestamp: pod.ObjectMeta.CreationTimestamp.Format(time.RFC3339),
+			Annotations:       pod.ObjectMeta.Annotations,
 		},
 		Spec: k8sresource.PodSpec{
 			Containers: make([]k8sresource.Container, 0),
+		},
+		Status: k8sresource.PodStatus{
+			Phase:             string(pod.Status.Phase),
+			PodIP:             pod.Status.PodIP,
+			ContainerStatuses: make([]k8sresource.ContainerStatus, 0),
 		},
 	}
 	for _, container := range pod.Spec.Containers {
@@ -92,6 +99,12 @@ func TransferPodToPodModel(pod *corev1.Pod) *k8sresource.PodInfo {
 				Requests: TransferResourceListToResourceRequirements(container.Resources.Requests),
 				Limits:   TransferResourceListToResourceRequirements(container.Resources.Limits),
 			},
+		})
+	}
+
+	for _, containerStatus := range pod.Status.ContainerStatuses {
+		p.Status.ContainerStatuses = append(p.Status.ContainerStatuses, k8sresource.ContainerStatus{
+			Ready: containerStatus.Ready,
 		})
 	}
 	return p

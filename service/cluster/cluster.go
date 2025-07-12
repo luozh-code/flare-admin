@@ -17,6 +17,7 @@ import (
 	"github.com/sirupsen/logrus"
 	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/yaml"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/clientcmd"
 	metrics "k8s.io/metrics/pkg/client/clientset/versioned"
@@ -303,6 +304,61 @@ func (s *Service) CreatePodInClusterID(ctx *gin.Context, clusterID int, namespac
 	_, err = cs.CoreV1().Pods(namespace).Create(ctx, k8sPod, v1.CreateOptions{})
 	if err != nil {
 		logrus.Errorf("[CreatePodInClusterID] - [Create] - failed to create pod in cluster %s: %v", clusterInfo.Name, err)
+		return "", ecode.ErrCreateResource
+	}
+	return model.SuccessMessage, nil
+}
+
+func (s *Service) DeletePodInClusterID(ctx *gin.Context, clusterId int, namespace string, podName string) (string, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterId))
+	if err != nil {
+		logrus.Errorf("[DeletePodInClusterID] - failed to select cluster config by ID %d: %v", clusterId, err)
+		return "", err
+	}
+
+	// 2. 获取clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[DeletePodInClusterID] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return "", ecode.ErrClusterNotExists
+	}
+
+	// 3. 删除Pod
+	err = cs.CoreV1().Pods(namespace).Delete(ctx, podName, v1.DeleteOptions{})
+	if err != nil {
+		logrus.Errorf("[DeletePodInClusterID] - [Delete] - failed to delete pod %s in namespace %s of cluster %s: %v", podName, namespace, clusterInfo.Name, err)
+		return "", ecode.ErrDeleteResource
+	}
+	return model.SuccessMessage, nil
+}
+
+func (s *Service) CreatePodByYaml(ctx *gin.Context, clusterID int, yamlContent string) (string, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return "", err
+	}
+
+	// 2. 获取clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return "", ecode.ErrClusterNotExists
+	}
+
+	// 3. 创建Pod
+	// 3.1 反序列化yaml为pod
+	p := corev1.Pod{}
+	if err = yaml.Unmarshal([]byte(yamlContent), &p); err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [Unmarshal] - failed to unmarshal YAML content: %v", err)
+		return "", ecode.ErrCreateResource
+	}
+
+	_, err = cs.CoreV1().Pods(p.Namespace).Create(ctx, &p, v1.CreateOptions{})
+	if err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [CreatePodFromYaml] - failed to create pod from YAML in cluster %s: %v", clusterInfo.Name, err)
 		return "", ecode.ErrCreateResource
 	}
 	return model.SuccessMessage, nil
