@@ -12,6 +12,11 @@ spec:
       - name: GIT_TAG
         value: "latest"
 
+  volumes:
+    - name: git-ssh-private-key
+      secret:
+        secretName: gitee-ssh-private-key  # 替换为你的 Secret 名称
+
   templates:
     - name: build-and-push
       inputs:

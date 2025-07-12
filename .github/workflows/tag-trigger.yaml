@@ -20,6 +20,6 @@ jobs:
         run: |
           cd $repo_name
           echo "Submitting Argo workflow for tag ${{ github.ref }}"
-          KUBECONFIG=/etc/kubernetes/admin.conf
-          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github. ref }}" --watch
+          KUBECONFIG=/home/dell/actions-runner/flare-admin/kubeconfig_190.conf
+          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github.ref }}" --watch
           echo "Argo workflow submitted successfully"

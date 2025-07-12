@@ -18,6 +18,7 @@ var (
 	ErrClusterNotExists        = RegisterError(93002, "集群不存在")
 	ErrClusterResourceFetching = RegisterError(93003, "集群资源获取失败")
 	ErrCreateResource          = RegisterError(93004, "创建资源失败")
+	ErrDeleteResource          = RegisterError(93005, "删除资源失败")
 )
 
 func init() {
