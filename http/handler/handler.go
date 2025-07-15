@@ -247,6 +247,34 @@ func GetClusterResourceByID(ctx *gin.Context) (any, error) {
 	return service.Svc.Cluster.GetClusterResourceByID(ctx, int(clusterID))
 }
 
+// GetClusterNodesByID 获取集群节点信息
+func GetClusterNodesByID(ctx *gin.Context) (any, error) {
+	clusterIDStr := ctx.Param("cluster_id")
+	if clusterIDStr == "" {
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[GetClusterNodesByID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.GetClusterNodesByID(ctx, int(clusterID))
+}
+
+// GetClusterNamespacesByID 获取集群命名空间信息
+func GetClusterNamespacesByID(ctx *gin.Context) (any, error) {
+	clusterIDStr := ctx.Param("cluster_id")
+	if clusterIDStr == "" {
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[GetClusterNamespacesByID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.GetClusterNamespacesByID(ctx, int(clusterID))
+}
+
 func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
 	flows := []model.DDoSFlow{
 		{
