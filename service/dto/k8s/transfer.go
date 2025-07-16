@@ -2,6 +2,7 @@ package k8s
 
 import (
 	"flare-admin/http/model/k8sresource"
+	"flare-admin/utils/common"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -80,12 +81,14 @@ func TransferPodToPodModel(pod *corev1.Pod) *k8sresource.PodInfo {
 			Annotations:       pod.ObjectMeta.Annotations,
 		},
 		Spec: k8sresource.PodSpec{
+			NodeName:   pod.Spec.NodeName,
 			Containers: make([]k8sresource.Container, 0),
 		},
 		Status: k8sresource.PodStatus{
 			Phase:             string(pod.Status.Phase),
 			PodIP:             pod.Status.PodIP,
 			ContainerStatuses: make([]k8sresource.ContainerStatus, 0),
+			DurationTime:      common.FormatDurationSinceNow(pod.Status.StartTime.Time),
 		},
 	}
 	for _, container := range pod.Spec.Containers {

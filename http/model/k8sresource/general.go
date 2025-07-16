@@ -26,6 +26,7 @@ type OwnerReference struct {
 }
 
 type PodSpec struct {
+	NodeName   string      `json:"nodeName,omitempty"`
 	Containers []Container `json:"containers"`
 }
 type Container struct {
@@ -57,6 +58,7 @@ type PodStatus struct {
 	Phase             string            `json:"phase"` // e.g., "Running", "Pending", "Succeeded", "Failed", "Unknown"
 	PodIP             string            `json:"podIP"`
 	ContainerStatuses []ContainerStatus `json:"containerStatuses"`
+	DurationTime      string            `json:"durationTime,omitempty"`
 }
 
 type ContainerStatus struct {
