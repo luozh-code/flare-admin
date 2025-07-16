@@ -50,6 +50,8 @@ func (s *FlareHttpServer) RegisterRoute() error {
 		// 单个集群
 		cluster.GET("/get/:cluster_id", Wrapper(handler.GetClusterMetaInfoByID))
 		cluster.GET("resources/:cluster_id", Wrapper(handler.GetClusterResourceByID))
+		cluster.GET(":cluster_id/nodes", Wrapper(handler.GetClusterNodesByID))
+		cluster.GET(":cluster_id/namespaces", Wrapper(handler.GetClusterNamespacesByID))
 
 		// pod
 		pod := cluster.Group("/pod")
