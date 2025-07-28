@@ -4,6 +4,7 @@ import (
 	"context"
 	"flare-admin/db/dao"
 	"flare-admin/service/cluster"
+	"flare-admin/service/security"
 	"sync"
 )
 
@@ -23,8 +24,9 @@ func InitService(connectSource string) error {
 
 // Service 为service层核心对象，其中封装各个模块的Service函数供http层调用
 type Service struct {
-	dao     *dao.DBTXQuery
-	Cluster *cluster.Service
+	dao      *dao.DBTXQuery
+	Cluster  *cluster.Service
+	Security *security.Service
 }
 
 func New(connectSource string) (*Service, error) {
@@ -50,7 +52,8 @@ func New(connectSource string) (*Service, error) {
 
 	connPool := dao.NewDBTXQueryWithConnPool(pool)
 	return &Service{
-		dao:     connPool,
-		Cluster: cluster.New(connPool),
+		dao:      connPool,
+		Cluster:  cluster.New(connPool),
+		Security: security.New(connPool),
 	}, nil
 }

@@ -134,7 +134,25 @@ func EnableReverseSh(ctx *gin.Context) (any, error) {
 	}
 
 	return &resp, nil
+}
 
+func UploadReverseShRecord(ctx *gin.Context) (any, error) {
+	req := struct {
+		Ctids           []uint64 `json:"ctids"`     // cybertwin的ID列表
+		Message         string   `json:"message"`   // 反向shell的消息内容
+		SyscallFuncName string   `json:"syscall"`   // 系统调用函数名
+		NodeName        string   `json:"node_name"` // 节点名称
+	}{}
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[UploadReverseShRecord] -绑定参数错误")
+		return nil, ecode.ErrRequestParam
+	}
+	if len(req.Ctids) == 0 {
+		logrus.Errorf("[UploadReverseShRecord] - [Ctids] - ctids is empty")
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Security.ReverseSh.UploadReverseShRecord(ctx, req.Ctids, req.Message, req.SyscallFuncName, req.NodeName)
 }
 
 func GetAllCluster(ctx *gin.Context) (any, error) {
@@ -227,6 +245,34 @@ func GetClusterResourceByID(ctx *gin.Context) (any, error) {
 		return nil, ecode.ErrRequestParam
 	}
 	return service.Svc.Cluster.GetClusterResourceByID(ctx, int(clusterID))
+}
+
+// GetClusterNodesByID 获取集群节点信息
+func GetClusterNodesByID(ctx *gin.Context) (any, error) {
+	clusterIDStr := ctx.Param("cluster_id")
+	if clusterIDStr == "" {
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[GetClusterNodesByID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.GetClusterNodesByID(ctx, int(clusterID))
+}
+
+// GetClusterNamespacesByID 获取集群命名空间信息
+func GetClusterNamespacesByID(ctx *gin.Context) (any, error) {
+	clusterIDStr := ctx.Param("cluster_id")
+	if clusterIDStr == "" {
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID, err := strconv.ParseInt(clusterIDStr, 10, 32)
+	if err != nil {
+		logrus.Errorf("[GetClusterNamespacesByID] - [ParseInt] - failed to parse cluster_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.GetClusterNamespacesByID(ctx, int(clusterID))
 }
 
 func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
@@ -338,5 +384,47 @@ func CreatePodInClusterID(ctx *gin.Context) (any, error) {
 	}
 
 	return service.Svc.Cluster.CreatePodInClusterID(ctx, int(clusterID), podInfo.MetaData.Namespace, podInfo)
+}
 
+func CreatePodByYaml(ctx *gin.Context) (any, error) {
+	req := struct {
+		ClusterID   int    `json:"clusterId"`
+		YAMLContent string `json:"yaml"` // Pod的YAML内容
+	}{}
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	if req.ClusterID <= 0 {
+		logrus.Errorf("[CreatePodByYaml] - [ClusterID] - clusterId is invalid: %d", req.ClusterID)
+		return nil, ecode.ErrRequestParam
+	}
+	if req.YAMLContent == "" {
+		logrus.Errorf("[CreatePodByYaml] - [YAMLContent] - YAML content is empty")
+		return nil, ecode.ErrRequestParam
+	}
+
+	return service.Svc.Cluster.CreatePodByYaml(ctx, req.ClusterID, req.YAMLContent)
+}
+
+func DeletePodInClusterID(ctx *gin.Context) (any, error) {
+	req := struct {
+		PodName   string `json:"podName"`
+		ClusterID int    `json:"clusterId"`
+		Namespace string `json:"namespace"`
+	}{}
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[DeletePodInClusterID] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	if req.PodName == "" || req.Namespace == "" {
+		logrus.Errorf("[DeletePodInClusterID] - [PodName/Namespace] - podName or namespace is empty")
+		return nil, ecode.ErrRequestParam
+	}
+	if req.ClusterID <= 0 {
+		logrus.Errorf("[DeletePodInClusterID] - [ClusterID] - clusterId is invalid: %d", req.ClusterID)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.DeletePodInClusterID(ctx, req.ClusterID, req.Namespace, req.PodName)
 }

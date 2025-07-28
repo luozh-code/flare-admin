@@ -26,9 +26,14 @@ func (s *FlareHttpServer) RegisterRoute() error {
 	// 反弹shell
 	reversesh := eng.Group("/reversesh")
 	{
+		// deprecated
 		reversesh.GET("/config/all", Wrapper(handler.GetAllReverseShConfig))
+		// deprecated
 		reversesh.POST("/config/add", Wrapper(handler.AddReverseConfig))
+		// deprecated
 		reversesh.POST("/enable", Wrapper(handler.EnableReverseSh))
+
+		reversesh.POST("/uploadRecord", Wrapper(handler.UploadReverseShRecord))
 	}
 
 	// 集群
@@ -45,12 +50,16 @@ func (s *FlareHttpServer) RegisterRoute() error {
 		// 单个集群
 		cluster.GET("/get/:cluster_id", Wrapper(handler.GetClusterMetaInfoByID))
 		cluster.GET("resources/:cluster_id", Wrapper(handler.GetClusterResourceByID))
+		cluster.GET(":cluster_id/nodes", Wrapper(handler.GetClusterNodesByID))
+		cluster.GET(":cluster_id/namespaces", Wrapper(handler.GetClusterNamespacesByID))
 
 		// pod
 		pod := cluster.Group("/pod")
 		{
 			pod.GET("/list/:cluster_id/:namespace", Wrapper(handler.GetAllPodsInNamespace))
 			pod.POST("/create/:cluster_id", Wrapper(handler.CreatePodInClusterID))
+			pod.POST("/createByYaml", Wrapper(handler.CreatePodByYaml))
+			pod.POST("/delete", Wrapper(handler.DeletePodInClusterID))
 		}
 
 	}
