@@ -15,7 +15,7 @@ spec:
   volumes:
     - name: git-ssh-private-key
       secret:
-        secretName: gitee-ssh-private-key  # 替换为你的 Secret 名称
+        secretName: gitee-ssh-key  # 替换为你的 Secret 名称
 
   templates:
     - name: build-and-push
@@ -25,12 +25,18 @@ spec:
       container:
         image: docker:28.3.1  # Alpine + Docker
         command: [sh, -c]
+        volumeMounts:
+          - name: git-ssh-private-key
+            mountPath: /root/.ssh/id_rsa  # 挂载路径
+            subPath: id_rsa  # 替换为你的私钥文件名
+            readOnly: true  # 设置为只读
         args:
           - |
             git clone git@gitee.com:zyc101cyz/flare-admin.git
             cd flare-admin
             git checkout {{inputs.parameters.GIT_TAG}}
             docker build -t $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}} .
+            sleep 600
 #            docker push $DOCKER_REGISTRY/$DOCKER_IMAGE:$GIT_TAG
       env:
         - name: DOCKER_REGISTRY
