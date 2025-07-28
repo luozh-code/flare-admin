@@ -14,12 +14,12 @@ jobs:
           rm -rf $repo_name || true
           git clone git@gitee.com:zyc101cyz/$repo_name.git
           cd $repo_name
-          git checkout ${{ github.ref }}
+          git checkout ${{ github.ref_name }}
           pwd
       - name: Submit argo workflow
         run: |
           cd $repo_name
-          echo "Submitting Argo workflow for tag ${{ github.ref }}"
+          echo "Submitting Argo workflow for tag ${{ github.ref_name }}"
           KUBECONFIG=/home/dell/actions-runner/flare-admin/kubeconfig_190.conf
-          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github.ref }}" --watch
+          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github.ref_name }}" --watch
           echo "Argo workflow submitted successfully"
