@@ -56,7 +56,7 @@ spec:
             sleep 600
 #            docker push $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}}
         env:
-            - name: DOCKER_REGISTRY
+          - name: DOCKER_REGISTRY
             value: myregistry.com/library
-            - name: DOCKER_IMAGE
+          - name: DOCKER_IMAGE
             value: flare-admin
