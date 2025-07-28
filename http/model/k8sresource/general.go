@@ -1,8 +1,9 @@
 package k8sresource
 
 type PodInfo struct {
-	MetaData Metadata `json:"metadata"`
-	Spec     PodSpec  `json:"spec"`
+	MetaData Metadata  `json:"metadata"`
+	Spec     PodSpec   `json:"spec"`
+	Status   PodStatus `json:"status"`
 }
 
 type Metadata struct {
@@ -25,6 +26,7 @@ type OwnerReference struct {
 }
 
 type PodSpec struct {
+	NodeName   string      `json:"nodeName,omitempty"`
 	Containers []Container `json:"containers"`
 }
 type Container struct {
@@ -50,4 +52,15 @@ type EnvVar struct {
 type Resources struct {
 	Requests map[string]string `json:"requests"` // e.g., {"cpu": "100m", "memory": "256Mi"}
 	Limits   map[string]string `json:"limits"`   // e.g., {"cpu": "200m", "memory": "512Mi"}
+}
+
+type PodStatus struct {
+	Phase             string            `json:"phase"` // e.g., "Running", "Pending", "Succeeded", "Failed", "Unknown"
+	PodIP             string            `json:"podIP"`
+	ContainerStatuses []ContainerStatus `json:"containerStatuses"`
+	DurationTime      string            `json:"durationTime,omitempty"`
+}
+
+type ContainerStatus struct {
+	Ready bool `json:"ready"`
 }

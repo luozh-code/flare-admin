@@ -31,6 +31,29 @@ func (q *Queries) InsertConfig(ctx context.Context, arg InsertConfigParams) (Ote
 	return i, err
 }
 
+const insertReverseShellRecord = `-- name: InsertReverseShellRecord :one
+insert into oteldemo.reversesh_record(cybertwin_id, syscall, node_name) values ($1, $2, $3)
+    returning id, cybertwin_id, syscall, node_name
+`
+
+type InsertReverseShellRecordParams struct {
+	CybertwinID int32
+	Syscall     string
+	NodeName    string
+}
+
+func (q *Queries) InsertReverseShellRecord(ctx context.Context, arg InsertReverseShellRecordParams) (OteldemoReverseshRecord, error) {
+	row := q.db.QueryRow(ctx, insertReverseShellRecord, arg.CybertwinID, arg.Syscall, arg.NodeName)
+	var i OteldemoReverseshRecord
+	err := row.Scan(
+		&i.ID,
+		&i.CybertwinID,
+		&i.Syscall,
+		&i.NodeName,
+	)
+	return i, err
+}
+
 const selectAllConfig = `-- name: SelectAllConfig :many
 select node_ip, plugin_enabled from oteldemo.reversesh
 `

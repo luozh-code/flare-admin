@@ -11,12 +11,14 @@ import (
 	"flare-admin/service/cluster/resource"
 	"flare-admin/service/dto/k8s"
 	"flare-admin/service/external/k8s/clientset"
+
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/sirupsen/logrus"
 	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/yaml"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/clientcmd"
 	metrics "k8s.io/metrics/pkg/client/clientset/versioned"
@@ -65,10 +67,33 @@ func (s *Service) getNodesByClusterName(clusterType, clusterName string) ([]mode
 		}
 
 		res = append(res, model.NodeDescModel{
-			Name:   nodeItem.Name,
-			Status: status,
-			Role:   role,
-			IP:     nodeItem.Status.Addresses[0].Address,
+			Name:    nodeItem.Name,
+			Status:  status,
+			Role:    role,
+			IP:      nodeItem.Status.Addresses[0].Address,
+			Version: nodeItem.Status.NodeInfo.KubeletVersion,
+		})
+	}
+	return res, nil
+}
+
+// getNamespacesByClusterName 获取指定K8s集群中的所有Namespace信息
+func (s *Service) getNamespacesByClusterName(clusterType, clusterName string) ([]model.NameSpaceInfo, error) {
+	cs, err := s.getClientset(clusterType, clusterName)
+	if err != nil {
+		logrus.Errorf("[getNamespacesByClusterName] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterName, clusterType, err)
+		return nil, err
+	}
+	namespaceList, err := cs.CoreV1().Namespaces().List(context.Background(), v1.ListOptions{})
+	if err != nil {
+		logrus.Errorf("[GetClusterNamespacesByID] - [ListNamespaces] - failed to list namespaces for cluster %s: %v", clusterName, err)
+		return nil, err
+	}
+	res := make([]model.NameSpaceInfo, 0, len(namespaceList.Items))
+	for _, ns := range namespaceList.Items {
+		res = append(res, model.NameSpaceInfo{
+			Name:   ns.Name,
+			Status: string(ns.Status.Phase),
 		})
 	}
 	return res, nil
@@ -86,26 +111,32 @@ func (s *Service) loadCluster(clusterName, clusterType string) error {
 	return err
 }
 
-func (s *Service) GetAllClusterByType(ctx *gin.Context, clusterType string) ([]model.ClusterModel, error) {
+func (s *Service) GetAllClusterByType(ctx *gin.Context, clusterType string) ([]model.ClusterInfo, error) {
 	clusters, err := s.dao.Cluster.SelectAllClusterInfo(ctx, clusterType)
 	if err != nil {
 		logrus.Errorf("[GetAllClusterByType] - [SelectAllClusterInfo] - failed to select all cluster info for type %s: %v", clusterType, err)
 		return nil, err
 	}
-	res := make([]model.ClusterModel, 0, len(clusters))
+	res := make([]model.ClusterInfo, 0, len(clusters))
 	for _, each := range clusters {
 		nodes, err := s.getNodesByClusterName(clusterType, each.Name)
 		if err != nil {
 			logrus.Errorf("[GetAllClusterByType] - [GetNodesByClusterName] - failed to get nodes for cluster %s: %v", each.Name, err)
 			continue
 		}
-		res = append(res, model.ClusterModel{
+		namespaces, err := s.getNamespacesByClusterName(clusterType, each.Name)
+		if err != nil {
+			logrus.Errorf("[GetAllClusterByType] - [GetNamespacesByClusterName] - failed to get namespaces for cluster %s: %v", each.Name, err)
+			continue
+		}
+		res = append(res, model.ClusterInfo{
 			ID:          int(each.ID),
 			Name:        each.Name,
 			Type:        each.ClusterType,
 			Status:      each.Status,
 			KubeVersion: each.KubeVersion,
 			Nodes:       nodes,
+			NameSpaces:  namespaces,
 		})
 
 	}
@@ -283,6 +314,36 @@ func (s *Service) GetClusterResourceByID(ctx *gin.Context, clusterID int) (model
 	return model.ClusterResourceRatioModel{ResourceRatioMap: resourceRatioMap}, nil
 }
 
+// GetClusterNodesByID 获取指定集群ID的所有Node信息
+func (s *Service) GetClusterNodesByID(ctx *gin.Context, clusterID int) ([]model.NodeDescModel, error) {
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[GetClusterNodesByID] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return nil, err
+	}
+	nodes, err := s.getNodesByClusterName(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[GetClusterNodesByID] - [GetNodesByClusterName] - failed to get nodes for cluster %s: %v", clusterInfo.Name, err)
+		return nil, err
+	}
+	return nodes, nil
+}
+
+// GetClusterNamespacesByID 获取指定集群ID的所有命名空间信息
+func (s *Service) GetClusterNamespacesByID(ctx *gin.Context, clusterID int) ([]model.NameSpaceInfo, error) {
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[GetClusterNamespacesByID] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return nil, err
+	}
+	namespaces, err := s.getNamespacesByClusterName(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[GetClusterNamespacesByID] - [GetNamespacesByClusterName] - failed to get namespaces for cluster %s: %v", clusterInfo.Name, err)
+		return nil, err
+	}
+	return namespaces, nil
+}
+
 func (s *Service) CreatePodInClusterID(ctx *gin.Context, clusterID int, namespace string, pod k8sresource.PodInfo) (string, error) {
 	// 1. 获取集群信息
 	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
@@ -303,6 +364,61 @@ func (s *Service) CreatePodInClusterID(ctx *gin.Context, clusterID int, namespac
 	_, err = cs.CoreV1().Pods(namespace).Create(ctx, k8sPod, v1.CreateOptions{})
 	if err != nil {
 		logrus.Errorf("[CreatePodInClusterID] - [Create] - failed to create pod in cluster %s: %v", clusterInfo.Name, err)
+		return "", ecode.ErrCreateResource
+	}
+	return model.SuccessMessage, nil
+}
+
+func (s *Service) DeletePodInClusterID(ctx *gin.Context, clusterId int, namespace string, podName string) (string, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterId))
+	if err != nil {
+		logrus.Errorf("[DeletePodInClusterID] - failed to select cluster config by ID %d: %v", clusterId, err)
+		return "", err
+	}
+
+	// 2. 获取clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[DeletePodInClusterID] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return "", ecode.ErrClusterNotExists
+	}
+
+	// 3. 删除Pod
+	err = cs.CoreV1().Pods(namespace).Delete(ctx, podName, v1.DeleteOptions{})
+	if err != nil {
+		logrus.Errorf("[DeletePodInClusterID] - [Delete] - failed to delete pod %s in namespace %s of cluster %s: %v", podName, namespace, clusterInfo.Name, err)
+		return "", ecode.ErrDeleteResource
+	}
+	return model.SuccessMessage, nil
+}
+
+func (s *Service) CreatePodByYaml(ctx *gin.Context, clusterID int, yamlContent string) (string, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return "", err
+	}
+
+	// 2. 获取clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return "", ecode.ErrClusterNotExists
+	}
+
+	// 3. 创建Pod
+	// 3.1 反序列化yaml为pod
+	p := corev1.Pod{}
+	if err = yaml.Unmarshal([]byte(yamlContent), &p); err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [Unmarshal] - failed to unmarshal YAML content: %v", err)
+		return "", ecode.ErrCreateResource
+	}
+
+	_, err = cs.CoreV1().Pods(p.Namespace).Create(ctx, &p, v1.CreateOptions{})
+	if err != nil {
+		logrus.Errorf("[CreatePodByYaml] - [CreatePodFromYaml] - failed to create pod from YAML in cluster %s: %v", clusterInfo.Name, err)
 		return "", ecode.ErrCreateResource
 	}
 	return model.SuccessMessage, nil
