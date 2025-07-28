@@ -5,7 +5,7 @@ metadata:
   generateName: image-build-
 spec:
   entrypoint: build-and-push
-  hostNetwork: true  # 全局设置，整个 Workflow 中的 Pod 都会使用 host 网络
+#  hostNetwork: true  # 全局设置，整个 Workflow 中的 Pod 都会使用 host 网络
   # 定义外部变量使用argo -p GIT_TAG="xxx" 入参
   arguments:
     parameters:
@@ -16,6 +16,9 @@ spec:
     - name: git-ssh-private-key
       secret:
         secretName: gitee-ssh-key  # 替换为你的 Secret 名称
+    - name: docker-image-login-config
+      secret:
+        secretName: docker-image-login-config  # 替换为你的 Secret 名称
 
   templates:
     - name: build-and-push
@@ -30,14 +33,28 @@ spec:
             mountPath: /root/.ssh/id_rsa  # 挂载路径
             subPath: id_rsa  # 替换为你的私钥文件名
             readOnly: true  # 设置为只读
+          - name: docker-image-login-config
+            mountPath: /root/.docker/config.json  # Docker 配置文件路径
+            subPath: config.json
         args:
           - |
+            set -e  # 遇到错误立即退出
+            mkdir -p /root/.ssh
+            chmod 600 /root/.ssh/id_rsa
+            ssh-keyscan gitee.com >> /root/.ssh/known_hosts
+            
+            echo '10.177.64.230 myregistry.com' > /etc/hosts
+            
+            echo "开始克隆代码仓库"
             git clone git@gitee.com:zyc101cyz/flare-admin.git
             cd flare-admin
             git checkout {{inputs.parameters.GIT_TAG}}
+            
+            echo "开始构建镜像: $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}}"
             docker build -t $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}} .
+            
             sleep 600
-#            docker push $DOCKER_REGISTRY/$DOCKER_IMAGE:$GIT_TAG
+#            docker push $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}}
       env:
         - name: DOCKER_REGISTRY
           value: myregistry.com/library

@@ -11,15 +11,15 @@ jobs:
         run: |
           pwd
           ls
-          rm -rf $repo_name || true
-          git clone git@gitee.com:zyc101cyz/$repo_name.git
+          rm -rf flare-admin || true
+          git clone git@gitee.com:zyc101cyz/flare-admin.git
           cd $repo_name
-          git checkout ${{ github.ref }}
+          git checkout ${{ github.ref_name }}
           pwd
       - name: Submit argo workflow
         run: |
-          cd $repo_name
-          echo "Submitting Argo workflow for tag ${{ github.ref }}"
-          KUBECONFIG=/home/dell/actions-runner/flare-admin/kubeconfig_190.conf
-          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github.ref }}" --watch
+          cd flare-admin
+          echo "Submitting Argo workflow for tag ${{ github.ref_name }}"
+          export KUBECONFIG=/home/dell/actions-runner/flare-admin/kubeconfig_190.conf
+          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github.ref_name }}" --watch
           echo "Argo workflow submitted successfully"
