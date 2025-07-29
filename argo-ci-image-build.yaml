@@ -30,7 +30,7 @@ spec:
         command: [sh, -c]
         volumeMounts:
           - name: git-ssh-private-key
-            mountPath: /root/.ssh/id_rsa  # 挂载路径
+            mountPath: /tmp/ssh-keys  # 挂载路径
             subPath: id_rsa  # 替换为你的私钥文件名
             # readOnly: true
           - name: docker-image-login-config
@@ -39,7 +39,10 @@ spec:
         args:
           - |
             set -e  # 遇到错误立即退出
+            
+            # 创建并配置SSH目录
             mkdir -p /root/.ssh
+            cp /tmp/ssh-keys /root/.ssh/id_rsa
             chmod 0600 /root/.ssh/id_rsa
             ssh-keyscan gitee.com >> /root/.ssh/known_hosts
             
