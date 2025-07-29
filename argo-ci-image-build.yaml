@@ -1,12 +1,9 @@
-# ci-image-build.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:
   generateName: image-build-
 spec:
-  entrypoint: build-and-push
-#  hostNetwork: true  # 全局设置，整个 Workflow 中的 Pod 都会使用 host 网络
-  # 定义外部变量使用argo -p GIT_TAG="xxx" 入参
+  entrypoint: main
   arguments:
     parameters:
       - name: GIT_TAG
@@ -15,48 +12,130 @@ spec:
   volumes:
     - name: git-ssh-private-key
       secret:
-        secretName: gitee-ssh-key  # 替换为你的 Secret 名称
+        secretName: gitee-ssh-secret
     - name: docker-image-login-config
       secret:
-        secretName: docker-image-login-config  # 替换为你的 Secret 名称
+        secretName: docker-image-login-config
+    - name: docker-sock
+      hostPath:
+        path: /var/run/docker.sock
+        type: Socket  # 挂载Docker socket以便构建镜像
+  volumeClaimTemplates:
+    - metadata:
+        name: source-code
+      spec:
+        accessModes: ["ReadWriteMany"]
+        storageClassName: "nfs-sc"  # 根据集群配置选择合适的存储类
+        resources:
+          requests:
+            storage: 1Gi  # 根据需要调整存储大小
 
   templates:
-    - name: build-and-push
+    - name: main
+      inputs:
+        parameters:
+          - name: GIT_TAG
+      dag:
+        tasks:
+          - name: clone
+            template: git-clone
+            arguments:
+              parameters:
+                - name: GIT_TAG
+                  value: "{{inputs.parameters.GIT_TAG}}"
+          - name: build
+            dependencies: [clone]  # 依赖克隆任务完成
+            template: docker-build
+            arguments:
+              parameters:
+                - name: GIT_TAG
+                  value: "{{inputs.parameters.GIT_TAG}}"
+
+    - name: git-clone
       inputs:
         parameters:
           - name: GIT_TAG
       container:
-        image: docker:28.3.1  # Alpine + Docker
-        command: [sh, -c]
+        image: registry.cn-shanghai.aliyuncs.com/carl-zyc/busybox:gitssh
+        command: [bash, -c]
         volumeMounts:
           - name: git-ssh-private-key
-            mountPath: /root/.ssh/id_rsa  # 挂载路径
-            subPath: id_rsa  # 替换为你的私钥文件名
-            readOnly: true  # 设置为只读
-          - name: docker-image-login-config
-            mountPath: /root/.docker/config.json  # Docker 配置文件路径
-            subPath: config.json
+            mountPath: /tmp/ssh-keys
+            subPath: id_rsa
+          - name: source-code
+            mountPath: /workspace
         args:
           - |
-            set -e  # 遇到错误立即退出
+            set -e
+
+            # 配置SSH
             mkdir -p /root/.ssh
-            chmod 600 /root/.ssh/id_rsa
+            cp /tmp/ssh-keys /root/.ssh/id_rsa
+            chmod 0600 /root/.ssh/id_rsa
+            chmod 700 /root/.ssh
             ssh-keyscan gitee.com >> /root/.ssh/known_hosts
             
-            echo '10.177.64.230 myregistry.com' > /etc/hosts
+            # 测试SSH连接
+            echo "测试SSH连接..."
+            ssh -vT git@gitee.com || echo "SSH测试完成"
             
+            # 克隆代码到共享目录
+            cd /workspace
             echo "开始克隆代码仓库"
-            git clone git@gitee.com:zyc101cyz/flare-admin.git
-            cd flare-admin
+            git clone git@gitee.com:zyc101cyz/flare-admin.git .
             git checkout {{inputs.parameters.GIT_TAG}}
             
+            echo "代码克隆完成"
+
+    - name: docker-build
+      inputs:
+        parameters:
+          - name: GIT_TAG
+      container:
+        image: docker:28.3.1
+        command: [sh, -c]
+        volumeMounts:
+          - name: docker-image-login-config
+            mountPath: /tmp/docker-config
+            subPath: config.json
+          - name: source-code
+            mountPath: /workspace
+          - name: docker-sock
+            mountPath: /var/run/docker.sock
+        args:
+          - |
+            set -e
+            
+            # 配置Docker
+            mkdir -p /root/.docker
+            cp /tmp/docker-config /root/.docker/config.json
+            
+            echo '10.177.64.230 myregistry.com' > /etc/hosts
+            mkdir -p /etc/docker
+            touch /etc/docker/daemon.json
+            cat > /etc/docker/daemon.json <<EOF
+            {
+              "registry-mirrors": [
+                "https://docker.m.daocloud.io"
+              ],
+              "exec-opts": ["native.cgroupdriver=systemd"],
+              "log-driver": "json-file",
+              "log-opts": {
+                "max-size": "100m"
+              },
+              "storage-driver": "overlay2"
+            }
+            EOF
+            
+            # 进入源代码目录
+            cd /workspace
             echo "开始构建镜像: $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}}"
             docker build -t $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}} .
             
-            sleep 600
-#            docker push $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}}
-      env:
-        - name: DOCKER_REGISTRY
-          value: myregistry.com/library
-        - name: DOCKER_IMAGE
-          value: flare-admin
+            # 取消注释即可推送镜像
+            docker push $DOCKER_REGISTRY/$DOCKER_IMAGE:{{inputs.parameters.GIT_TAG}}
+        env:
+          - name: DOCKER_REGISTRY
+            value: myregistry.com/library
+          - name: DOCKER_IMAGE
+            value: flare-admin
