@@ -39,7 +39,9 @@ spec:
         args:
           - |
             set -e  # 遇到错误立即退出
-            
+
+            # 安装openssh依赖
+            apk add --no-cache openssh-client git
             # 创建并配置SSH目录
             mkdir -p /root/.ssh
             cp /tmp/ssh-keys /root/.ssh/id_rsa
