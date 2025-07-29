@@ -32,7 +32,7 @@ spec:
           - name: git-ssh-private-key
             mountPath: /root/.ssh/id_rsa  # 挂载路径
             subPath: id_rsa  # 替换为你的私钥文件名
-            readOnly: true  # 设置为只读
+            # readOnly: true
           - name: docker-image-login-config
             mountPath: /root/.docker/config.json  # Docker 配置文件路径
             subPath: config.json
@@ -40,6 +40,7 @@ spec:
           - |
             set -e  # 遇到错误立即退出
             mkdir -p /root/.ssh
+            chmod 0600 /root/.ssh/id_rsa
             ssh-keyscan gitee.com >> /root/.ssh/known_hosts
             
             echo '10.177.64.230 myregistry.com' > /etc/hosts
