@@ -334,6 +334,31 @@ func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
 	return flows, nil
 }
 
+func GetAllZtrustEvents(ctx *gin.Context) (any, error) {
+	return service.Svc.GetAllZtrustEvents(ctx)
+}
+
+func GetCtZtrustEvents(ctx *gin.Context) (any, error) {
+	var (
+		cybertwinIDStr string
+	)
+	cybertwinIDStr = ctx.Param("cybertwin_id")
+	cybertwinID, err := strconv.ParseUint(cybertwinIDStr, 10, 64)
+	if err != nil {
+		logrus.Errorf("[GetCtZtrustEvents] - [ParseUint] - failed to parse cybertwin_id: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	if cybertwinID == 0 || (cybertwinID&(1<<63)) != 0 {
+		logrus.Errorf("[GetCtZtrustEvents] - invalid cybertwin_id (%d)", cybertwinID)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.GetCtZtrustEvents(ctx, cybertwinIDStr)
+}
+
+func GetAllZtrustScores(ctx *gin.Context) (any, error) {
+	return service.Svc.GetAllZtrustScores(ctx)
+}
+
 func LoadClusterConfigFromDB(ctx *gin.Context) (any, error) {
 	var (
 		clusterIDStr string
