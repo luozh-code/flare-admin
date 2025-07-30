@@ -54,3 +54,18 @@ type OteldemoReverseshRecord struct {
 	Syscall     string
 	NodeName    string
 }
+
+type OteldemoZtEvent struct {
+	ID          int32
+	CybertwinID pgtype.Numeric
+	Event       string
+	ScoreDesc   string
+	EventDesc   string
+	TriggerAt   pgtype.Timestamptz
+}
+
+type OteldemoZtScore struct {
+	CybertwinID  pgtype.Numeric
+	BasicScore   int32
+	DynamicScore int32
+}
