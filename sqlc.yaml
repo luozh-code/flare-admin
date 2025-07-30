@@ -25,4 +25,22 @@ sql:
         package: "cluster"
         out: "db/sqlc/cluster"
         sql_package: "pgx/v5"
-
+  - engine: "postgresql"
+    queries: "./db/sql/ztrust.sql"
+    schema: "./db/migration"
+    gen:
+      go:
+        overrides:
+          - db_type: "numeric(20,0)"
+            go_type: "uint64"
+          - db_type: "int4"
+            go_type: "int32"
+          - db_type: "text"
+            go_type: "string"
+          - db_type: "varchar"
+            go_type: "string"
+          - db_type: "timestamptz"
+            go_type: "time.Time"
+        package: "ztrust"
+        out: "db/sqlc/ztrust"
+        sql_package: "pgx/v5"
