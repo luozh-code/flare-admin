@@ -33,7 +33,7 @@ func (q *Queries) InsertConfig(ctx context.Context, arg InsertConfigParams) (Ote
 
 const insertReverseShellRecord = `-- name: InsertReverseShellRecord :one
 insert into oteldemo.reversesh_record(cybertwin_id, syscall, node_name) values ($1, $2, $3)
-    returning id, cybertwin_id, syscall, node_name
+    returning id, cybertwin_id, syscall, node_name, event_time
 `
 
 type InsertReverseShellRecordParams struct {
@@ -50,6 +50,7 @@ func (q *Queries) InsertReverseShellRecord(ctx context.Context, arg InsertRevers
 		&i.CybertwinID,
 		&i.Syscall,
 		&i.NodeName,
+		&i.EventTime,
 	)
 	return i, err
 }

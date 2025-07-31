@@ -61,7 +61,12 @@ func AddPatternResult(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[AddPatternResult] - [ShouldBindJSON] - failed to bind json: %v", err)
 		return nil, ecode.ErrRequestParam
 	}
-	return service.Svc.AddPatternMatchResult(ctx, micro.PatternMatchResultRequest2DTO(&req))
+	d, err := micro.PatternMatchResultRequest2DTO(&req)
+	if err != nil {
+		logrus.Errorf("[AddPatternResult] - [PatternMatchResultRequest2DTO] - failed to convert request to DTO: %v", err)
+		return nil, err
+	}
+	return service.Svc.AddPatternMatchResult(ctx, d)
 }
 
 func GetAllReverseShConfig(ctx *gin.Context) (any, error) {

@@ -1,0 +1,7 @@
+resources:
+- ../../base
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+images:
+- name: myregistry.com/library/flare-admin
+  newTag: v1.1.3
