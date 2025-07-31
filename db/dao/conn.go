@@ -5,6 +5,7 @@ import (
 	"flare-admin/db/sqlc/cluster"
 	"flare-admin/db/sqlc/micro"
 	"flare-admin/db/sqlc/reversesh"
+	"flare-admin/db/sqlc/ztrust"
 	"fmt"
 	"runtime"
 
@@ -16,6 +17,7 @@ type DBTXQuery struct {
 	Micro     *micro.Queries
 	ReverseSh *reversesh.Queries
 	Cluster   *cluster.Queries
+	Ztrust    *ztrust.Queries
 	conn      *pgx.Conn
 }
 
@@ -46,6 +48,7 @@ func NewDBTXQuery(conn *pgx.Conn) *DBTXQuery {
 		Micro:     micro.New(conn),
 		ReverseSh: reversesh.New(conn),
 		Cluster:   cluster.New(conn),
+		Ztrust:    ztrust.New(conn),
 		conn:      conn,
 	}
 }
@@ -55,6 +58,7 @@ func NewDBTXQueryWithConnPool(pool *pgxpool.Pool) *DBTXQuery {
 		Micro:     micro.New(pool),
 		ReverseSh: reversesh.New(pool),
 		Cluster:   cluster.New(pool),
+		Ztrust:    ztrust.New(pool),
 		// conn:      pool.Acquire(),
 	}
 }

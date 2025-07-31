@@ -68,5 +68,12 @@ func (s *FlareHttpServer) RegisterRoute() error {
 	{
 		ddos.GET("/allflow", Wrapper(handler.GetAllDDoSFlows))
 	}
+	// 零信任引擎
+	ztrust := eng.Group("/ztrust")
+	{
+		ztrust.GET("/events", Wrapper(handler.GetAllZtrustEvents))
+		ztrust.GET("/events/:cybertwin_id", Wrapper(handler.GetCtZtrustEvents))
+		ztrust.GET("/scores", Wrapper(handler.GetAllZtrustScores))
+	}
 	return nil
 }
