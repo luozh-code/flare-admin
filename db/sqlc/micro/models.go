@@ -53,6 +53,7 @@ type OteldemoReverseshRecord struct {
 	CybertwinID int32
 	Syscall     string
 	NodeName    string
+	EventTime   pgtype.Timestamptz
 }
 
 type OteldemoZtEvent struct {

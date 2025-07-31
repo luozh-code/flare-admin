@@ -16,10 +16,36 @@ jobs:
           cd flare-admin
           git checkout ${{ github.ref_name }}
           pwd
-      - name: Submit argo workflow
+      - name: Submit argo workflow and wait for completion
         run: |
           cd flare-admin
           echo "Submitting Argo workflow for tag ${{ github.ref_name }}"
           export KUBECONFIG=/home/dell/actions-runner/flare-admin/kubeconfig_190.conf
-          argo submit argo-ci-image-build.yaml -p GIT_TAG="${{ github.ref_name }}" --watch
-          echo "Argo workflow submitted successfully"
+          
+          # 提交工作流并获取其名称
+          WORKFLOW_NAME=$(argo submit -n argo argo-ci-image-build.yaml -p GIT_TAG="${{ github.ref_name }}" -o name)
+          echo "Argo workflow submitted: $WORKFLOW_NAME"
+          
+          # 等待工作流完成
+          echo "Waiting for workflow to complete..."
+          argo wait -n argo $WORKFLOW_NAME
+          
+          # 检查工作流状态
+          STATUS=$(argo -n argo get $WORKFLOW_NAME -o json | jq -r '.status.phase')
+          echo "Workflow completed with status: $STATUS"
+          
+          if [ "$STATUS" != "Succeeded" ]; then
+            echo "Argo workflow failed with status: $STATUS"
+            exit 1
+          fi
+          
+          echo "Argo workflow completed successfully"
+      - name: Update image tag for kustomize
+        run: |
+          cd flare-admin/kustomize/overlay/prod
+          sed -i "s#myregistry.com/library/flare-admin:.*#myregistry.com/library/flare-admin:${{ github.ref_name }}#g" patch-image.yaml
+      - name: Deploy with kubectl and kustomize
+        run: |
+          cd flare-admin
+          export KUBECONFIG=/home/dell/actions-runner/flare-admin/kubeconfig_190.conf
+          kubectl apply -k kustomize/overlay/prod
