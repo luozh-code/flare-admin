@@ -43,8 +43,9 @@ jobs:
       - name: Update image tag for kustomize
         run: |
           cd flare-admin/kustomize/overlay/prod
-          sed -i "s#myregistry.com/library/flare-admin:.*#myregistry.com/library/flare-admin:${{ github.ref_name }}#g" patch-image.yaml
-      - name: Deploy with kubectl and kustomize
+          sed -i "s/newTag: .*/newTag: ${{ github.ref_name }}/" kustomization.yaml
+          echo "Updated kustomization.yaml with tag: ${{ github.ref_name }}"
+      - name: Apply kustomize changes
         run: |
           cd flare-admin
           export KUBECONFIG=/home/dell/actions-runner/flare-admin/kubeconfig_190.conf
