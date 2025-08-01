@@ -275,59 +275,164 @@ func GetClusterNamespacesByID(ctx *gin.Context) (any, error) {
 	return service.Svc.Cluster.GetClusterNamespacesByID(ctx, int(clusterID))
 }
 
+// handler/ddos.go
 func GetAllDDoSFlows(ctx *gin.Context) (any, error) {
 	flows := []model.DDoSFlow{
 		{
 			IP: "192.168.0.10", Protocol: 6, FlowDuration: 38994522, FwdPackets: 8, FlowType: "未知类型流量",
 			Time: time.Date(2025, 6, 21, 8, 42, 15, 150*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 6, FlowDuration: 38994522, TotalFwdPackets: 8, TotalBackwardPackets: 0,
+				FwdPacketsLengthTotal: 48.0, FwdPacketLengthMax: 6.0, FwdPacketLengthMin: 6.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 5570646.0, FlowIATMin: 1.0,
+				BwdIATMean: 0.0, BwdIATMin: 0.0, FwdPSHFlags: 0, FwdHeaderLength: 160, BwdHeaderLength: 0,
+				BwdPacketsPerSecond: 0.0, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: 5840, InitBwdWinBytes: -1, ActiveMean: 1.0, ActiveStd: 0.0, IdleStd: 8197427.5,
+			},
 		},
 		{
 			IP: "192.168.0.11", Protocol: 6, FlowDuration: 546328, FwdPackets: 7, FlowType: "正常流量",
 			Time: time.Date(2025, 6, 21, 8, 47, 3, 920*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 6, FlowDuration: 546328, TotalFwdPackets: 7, TotalBackwardPackets: 2,
+				FwdPacketsLengthTotal: 756.0, FwdPacketLengthMax: 369.0, FwdPacketLengthMin: 0.0, FwdPacketLengthStd: 178.31714,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 68291.0, FlowIATMin: 1.0,
+				BwdIATMean: 2.0, BwdIATMin: 2.0, FwdPSHFlags: 0, FwdHeaderLength: 164, BwdHeaderLength: 64,
+				BwdPacketsPerSecond: 3.6608045, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: 8192, InitBwdWinBytes: 29200, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.12", Protocol: 6, FlowDuration: 3, FwdPackets: 3, FlowType: "正常流量",
 			Time: time.Date(2025, 6, 21, 8, 52, 27, 10*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 6, FlowDuration: 3, TotalFwdPackets: 3, TotalBackwardPackets: 0,
+				FwdPacketsLengthTotal: 0.0, FwdPacketLengthMax: 0.0, FwdPacketLengthMin: 0.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 1.5, FlowIATMin: 1.0,
+				BwdIATMean: 0.0, BwdIATMin: 0.0, FwdPSHFlags: 0, FwdHeaderLength: 64, BwdHeaderLength: 0,
+				BwdPacketsPerSecond: 0.0, SYNFlagCount: 2, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: 512, InitBwdWinBytes: 0, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.20", Protocol: 17, FlowDuration: 216678, FwdPackets: 6, FlowType: "UDP攻击",
 			Time: time.Date(2025, 6, 21, 9, 3, 46, 380*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 17, FlowDuration: 216678, TotalFwdPackets: 6, TotalBackwardPackets: 0,
+				FwdPacketsLengthTotal: 2088.0, FwdPacketLengthMax: 393.0, FwdPacketLengthMin: 321.0, FwdPacketLengthStd: 35.08846,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 43335.6, FlowIATMin: 0.0,
+				BwdIATMean: 0.0, BwdIATMin: 0.0, FwdPSHFlags: 0, FwdHeaderLength: 132, BwdHeaderLength: 0,
+				BwdPacketsPerSecond: 0.0, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: -1, InitBwdWinBytes: -1, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.21", Protocol: 17, FlowDuration: 2, FwdPackets: 2, FlowType: "MSSQL攻击",
 			Time: time.Date(2025, 6, 21, 9, 11, 8, 700*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 17, FlowDuration: 2, TotalFwdPackets: 2, TotalBackwardPackets: 0,
+				FwdPacketsLengthTotal: 1456.0, FwdPacketLengthMax: 728.0, FwdPacketLengthMin: 728.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 2.0, FlowIATMin: 2.0,
+				BwdIATMean: 0.0, BwdIATMin: 0.0, FwdPSHFlags: 0, FwdHeaderLength: 0, BwdHeaderLength: 0,
+				BwdPacketsPerSecond: 0.0, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: -1, InitBwdWinBytes: -1, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.31", Protocol: 6, FlowDuration: 46521122, FwdPackets: 8, FlowType: "UDPLag攻击",
 			Time: time.Date(2025, 6, 21, 9, 18, 55, 500*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 6, FlowDuration: 46521122, TotalFwdPackets: 8, TotalBackwardPackets: 6,
+				FwdPacketsLengthTotal: 48.0, FwdPacketLengthMax: 6.0, FwdPacketLengthMin: 6.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 6.0, BwdPacketLengthMin: 6.0, FlowIATMean: 3578547.8, FlowIATMin: 0.0,
+				BwdIATMean: 9304214.0, BwdIATMin: 1.0, FwdPSHFlags: 0, FwdHeaderLength: 160, BwdHeaderLength: 120,
+				BwdPacketsPerSecond: 0.12897368, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: 5840, InitBwdWinBytes: 0, ActiveMean: 55.0, ActiveStd: 55.027267, IdleStd: 6868811.0,
+			},
 		},
 		{
 			IP: "192.168.0.32", Protocol: 6, FlowDuration: 39018861, FwdPackets: 8, FlowType: "未知类型流量",
 			Time: time.Date(2025, 6, 21, 9, 26, 11, 330*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 6, FlowDuration: 39018861, TotalFwdPackets: 8, TotalBackwardPackets: 2,
+				FwdPacketsLengthTotal: 48.0, FwdPacketLengthMax: 6.0, FwdPacketLengthMin: 6.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 6.0, BwdPacketLengthMin: 6.0, FlowIATMean: 4335429.0, FlowIATMin: 0.0,
+				BwdIATMean: 48.0, BwdIATMin: 48.0, FwdPSHFlags: 0, FwdHeaderLength: 160, BwdHeaderLength: 40,
+				BwdPacketsPerSecond: 0.051257264, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: 5840, InitBwdWinBytes: 0, ActiveMean: 34.0, ActiveStd: 57.157677, IdleStd: 2773885.2,
+			},
 		},
 		{
 			IP: "192.168.0.33", Protocol: 17, FlowDuration: 45301, FwdPackets: 2, FlowType: "正常流量",
 			Time: time.Date(2025, 6, 21, 9, 33, 42, 980*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 17, FlowDuration: 45301, TotalFwdPackets: 2, TotalBackwardPackets: 2,
+				FwdPacketsLengthTotal: 62.0, FwdPacketLengthMax: 31.0, FwdPacketLengthMin: 31.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 159.0, BwdPacketLengthMin: 159.0, FlowIATMean: 15100.333, FlowIATMin: 1.0,
+				BwdIATMean: 1.0, BwdIATMin: 1.0, FwdPSHFlags: 0, FwdHeaderLength: 40, BwdHeaderLength: 862,
+				BwdPacketsPerSecond: 44.149136, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 1.0,
+				InitFwdWinBytes: -1, InitBwdWinBytes: -1, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.40", Protocol: 6, FlowDuration: 19014054, FwdPackets: 4, FlowType: "UDPLag攻击",
 			Time: time.Date(2025, 6, 21, 9, 10, 0, 150*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 6, FlowDuration: 19014054, TotalFwdPackets: 4, TotalBackwardPackets: 0,
+				FwdPacketsLengthTotal: 0.0, FwdPacketLengthMax: 0.0, FwdPacketLengthMin: 0.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 6338018.0, FlowIATMin: 1.0,
+				BwdIATMean: 0.0, BwdIATMin: 0.0, FwdPSHFlags: 0, FwdHeaderLength: 80, BwdHeaderLength: 0,
+				BwdPacketsPerSecond: 0.0, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: 5840, InitBwdWinBytes: -1, ActiveMean: 1.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.41", Protocol: 17, FlowDuration: 51, FwdPackets: 2, FlowType: "NetBIOS攻击",
 			Time: time.Date(2025, 6, 21, 9, 12, 30, 680*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 17, FlowDuration: 51, TotalFwdPackets: 2, TotalBackwardPackets: 0,
+				FwdPacketsLengthTotal: 458.0, FwdPacketLengthMax: 229.0, FwdPacketLengthMin: 229.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 51.0, FlowIATMin: 51.0,
+				BwdIATMean: 0.0, BwdIATMin: 0.0, FwdPSHFlags: 0, FwdHeaderLength: 16, BwdHeaderLength: 0,
+				BwdPacketsPerSecond: 0.0, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: -1, InitBwdWinBytes: -1, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.42", Protocol: 17, FlowDuration: 4, FwdPackets: 2, FlowType: "LADP攻击",
 			Time: time.Date(2025, 6, 21, 9, 15, 45, 230*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 17, FlowDuration: 4, TotalFwdPackets: 2, TotalBackwardPackets: 0,
+				FwdPacketsLengthTotal: 2944.0, FwdPacketLengthMax: 1472.0, FwdPacketLengthMin: 1472.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 0.0, BwdPacketLengthMin: 0.0, FlowIATMean: 4.0, FlowIATMin: 4.0,
+				BwdIATMean: 0.0, BwdIATMin: 0.0, FwdPSHFlags: 0, FwdHeaderLength: 2960, BwdHeaderLength: 0,
+				BwdPacketsPerSecond: 0.0, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: -1, InitBwdWinBytes: -1, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.43", Protocol: 17, FlowDuration: 32405, FwdPackets: 2, FlowType: "正常流量",
 			Time: time.Date(2025, 6, 21, 9, 18, 12, 120*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 17, FlowDuration: 32405, TotalFwdPackets: 2, TotalBackwardPackets: 2,
+				FwdPacketsLengthTotal: 82.0, FwdPacketLengthMax: 41.0, FwdPacketLengthMin: 41.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 57.0, BwdPacketLengthMin: 57.0, FlowIATMean: 10801.667, FlowIATMin: 1.0,
+				BwdIATMean: 50.0, BwdIATMin: 50.0, FwdPSHFlags: 0, FwdHeaderLength: 0, BwdHeaderLength: 28,
+				BwdPacketsPerSecond: 61.718872, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 1.0,
+				InitFwdWinBytes: -1, InitBwdWinBytes: -1, ActiveMean: 0.0, ActiveStd: 0.0, IdleStd: 0.0,
+			},
 		},
 		{
 			IP: "192.168.0.44", Protocol: 6, FlowDuration: 65277863, FwdPackets: 10, FlowType: "未知流量",
 			Time: time.Date(2025, 6, 21, 9, 20, 50, 510*1e6, time.UTC),
+			Features: model.Features{
+				Protocol: 6, FlowDuration: 65277863, TotalFwdPackets: 10, TotalBackwardPackets: 2,
+				FwdPacketsLengthTotal: 60.0, FwdPacketLengthMax: 6.0, FwdPacketLengthMin: 6.0, FwdPacketLengthStd: 0.0,
+				BwdPacketLengthMax: 6.0, BwdPacketLengthMin: 6.0, FlowIATMean: 5934351.0, FlowIATMin: 1.0,
+				BwdIATMean: 1.0, BwdIATMin: 1.0, FwdPSHFlags: 0, FwdHeaderLength: 200, BwdHeaderLength: 40,
+				BwdPacketsPerSecond: 0.030638257, SYNFlagCount: 0, URGFlagCount: 0, CWEFlagCount: 0, DownUpRatio: 0.0,
+				InitFwdWinBytes: 5840, InitBwdWinBytes: 0, ActiveMean: 55.25, ActiveStd: 52.5, IdleStd: 3376605.5,
+			},
 		},
 	}
 
