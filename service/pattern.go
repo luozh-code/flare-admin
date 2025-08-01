@@ -30,10 +30,9 @@ func (s *Service) AddPattern(ctx *gin.Context, patternDto *micro2.PatternDTO) (a
 
 func (s *Service) AddPatternMatchResult(ctx *gin.Context, resultDTO *micro2.PatternMatchResultDTO) (any, error) {
 	invokeTime := pgtype.Timestamp{}
-
-	err := invokeTime.UnmarshalJSON([]byte(resultDTO.InvokeTime.String()))
+	err := invokeTime.Scan(resultDTO.InvokeTime)
 	if err != nil {
-		logrus.Errorf("[service] - [AddPatternMatchResult] - failed to unmarshal json(invalid timestamp format): %v", err)
+		logrus.Errorf("[service] - [AddPatternMatchResult] - failed to scan timestamp: %v", err)
 		return nil, err
 	}
 	analyseTime := pgtype.Timestamp{}

@@ -7,6 +7,8 @@ package reversesh
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const insertConfig = `-- name: InsertConfig :one
@@ -32,7 +34,7 @@ func (q *Queries) InsertConfig(ctx context.Context, arg InsertConfigParams) (Ote
 }
 
 const insertReverseShellRecord = `-- name: InsertReverseShellRecord :one
-insert into oteldemo.reversesh_record(cybertwin_id, syscall, node_name) values ($1, $2, $3)
+insert into oteldemo.reversesh_record(cybertwin_id, syscall, node_name, event_time) values ($1, $2, $3, $4)
     returning id, cybertwin_id, syscall, node_name, event_time
 `
 
@@ -40,10 +42,16 @@ type InsertReverseShellRecordParams struct {
 	CybertwinID int32
 	Syscall     string
 	NodeName    string
+	EventTime   pgtype.Timestamptz
 }
 
 func (q *Queries) InsertReverseShellRecord(ctx context.Context, arg InsertReverseShellRecordParams) (OteldemoReverseshRecord, error) {
-	row := q.db.QueryRow(ctx, insertReverseShellRecord, arg.CybertwinID, arg.Syscall, arg.NodeName)
+	row := q.db.QueryRow(ctx, insertReverseShellRecord,
+		arg.CybertwinID,
+		arg.Syscall,
+		arg.NodeName,
+		arg.EventTime,
+	)
 	var i OteldemoReverseshRecord
 	err := row.Scan(
 		&i.ID,

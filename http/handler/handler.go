@@ -143,10 +143,11 @@ func EnableReverseSh(ctx *gin.Context) (any, error) {
 
 func UploadReverseShRecord(ctx *gin.Context) (any, error) {
 	req := struct {
-		Ctids           []uint64 `json:"ctids"`     // cybertwin的ID列表
-		Message         string   `json:"message"`   // 反向shell的消息内容
-		SyscallFuncName string   `json:"syscall"`   // 系统调用函数名
-		NodeName        string   `json:"node_name"` // 节点名称
+		Ctids           []uint64 `json:"ctids"`      // cybertwin的ID列表
+		Message         string   `json:"message"`    // 反向shell的消息内容
+		SyscallFuncName string   `json:"syscall"`    // 系统调用函数名
+		NodeName        string   `json:"node_name"`  // 节点名称
+		EventTime       string   `json:"event_time"` // 事件发生时间，格式为RFC3339
 	}{}
 
 	if err := ctx.ShouldBindJSON(&req); err != nil {
@@ -157,7 +158,7 @@ func UploadReverseShRecord(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[UploadReverseShRecord] - [Ctids] - ctids is empty")
 		return nil, ecode.ErrRequestParam
 	}
-	return service.Svc.Security.ReverseSh.UploadReverseShRecord(ctx, req.Ctids, req.Message, req.SyscallFuncName, req.NodeName)
+	return service.Svc.Security.ReverseSh.UploadReverseShRecord(ctx, req.Ctids, req.Message, req.SyscallFuncName, req.NodeName, t)
 }
 
 func GetAllCluster(ctx *gin.Context) (any, error) {
