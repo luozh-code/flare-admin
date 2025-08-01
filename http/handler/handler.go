@@ -158,7 +158,7 @@ func UploadReverseShRecord(ctx *gin.Context) (any, error) {
 		logrus.Errorf("[UploadReverseShRecord] - [Ctids] - ctids is empty")
 		return nil, ecode.ErrRequestParam
 	}
-	return service.Svc.Security.ReverseSh.UploadReverseShRecord(ctx, req.Ctids, req.Message, req.SyscallFuncName, req.NodeName, t)
+	return service.Svc.Security.ReverseSh.UploadReverseShRecord(ctx, req.Ctids, req.Message, req.SyscallFuncName, req.NodeName, req.EventTime)
 }
 
 func GetAllCluster(ctx *gin.Context) (any, error) {
