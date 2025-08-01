@@ -13,9 +13,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/sirupsen/logrus"
 	"io"
 	"net/http"
+	"time"
 )
 
 type Service struct {
@@ -131,15 +133,27 @@ func (s *Service) EnableReverseShPluginInNode(ctx *gin.Context, nodeIP string, e
 
 }
 
-func (s *Service) UploadReverseShRecord(ctx *gin.Context, ctids []uint64, message string, kernelFuncName string, nodeName string) (string, error) {
+func (s *Service) UploadReverseShRecord(ctx *gin.Context, ctids []uint64, message string, kernelFuncName string, nodeName string, eventTime string) (string, error) {
 	if len(ctids) == 0 {
 		return "", nil
 	}
+	t, err := time.Parse(eventTime, time.RFC3339)
+	if err != nil {
+		logrus.Errorf("[UploadReverseShRecord] - 时间格式解析失败: %v", err)
+		return "", ecode.ErrRequestParam
+	}
+	pgt := pgtype.Timestamptz{}
+	if err = pgt.Scan(t); err != nil {
+		logrus.Errorf("[UploadReverseShRecord] - 时间转换pg时间失败: %v", err)
+		return "", ecode.ErrRequestParam
+	}
+
 	for _, ctid := range ctids {
 		if _, err := s.dao.ReverseSh.InsertReverseShellRecord(ctx, reversesh.InsertReverseShellRecordParams{
 			CybertwinID: int32(ctid),
 			Syscall:     kernelFuncName,
 			NodeName:    nodeName,
+			EventTime:   pgt,
 		}); err != nil {
 			logrus.Errorf("[UploadReverseShRecord] - 插入反向Shell记录失败: %v", err)
 			return "", err
