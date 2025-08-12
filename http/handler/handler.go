@@ -459,3 +459,64 @@ func DeletePodInClusterID(ctx *gin.Context) (any, error) {
 	}
 	return service.Svc.Cluster.DeletePodInClusterID(ctx, req.ClusterID, req.Namespace, req.PodName)
 }
+
+func GetAllDeploymentsInNamespace(ctx *gin.Context) (any, error) {
+	var (
+		namespace string
+		clusterID string
+	)
+	namespace = ctx.Param("namespace")
+	if namespace == "" {
+		logrus.Errorf("[GetAllDeploymentsInNamespace] - namespace is empty")
+		return nil, ecode.ErrRequestParam
+	}
+	clusterID = ctx.Param("cluster_id")
+	if clusterID == "" {
+		logrus.Errorf("[GetAllDeploymentsInNamespace] - cluster_id is empty")
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.Deployment.ListDeploymentsByClusterID(ctx, clusterID, namespace)
+}
+
+func CreateDeploymentByYaml(ctx *gin.Context) (any, error) {
+	req := struct {
+		ClusterID   int    `json:"clusterId"`
+		YAMLContent string `json:"yaml"` // Deployment的YAML内容
+	}{}
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[CreateDeploymentByYaml] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	if req.ClusterID <= 0 {
+		logrus.Errorf("[CreateDeploymentByYaml] - [ClusterID] - clusterId is invalid: %d", req.ClusterID)
+		return nil, ecode.ErrRequestParam
+	}
+	if req.YAMLContent == "" {
+		logrus.Errorf("[CreateDeploymentByYaml] - [YAMLContent] - YAML content is empty")
+		return nil, ecode.ErrRequestParam
+	}
+
+	return service.Svc.Cluster.CreateDeploymentByYaml(ctx, req.ClusterID, req.YAMLContent)
+}
+
+func DeleteDeploymentInClusterID(ctx *gin.Context) (any, error) {
+	req := struct {
+		DeploymentName string `json:"deploymentName"`
+		ClusterID      int    `json:"clusterId"`
+		Namespace      string `json:"namespace"`
+	}{}
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logrus.Errorf("[DeleteDeploymentInClusterID] - [ShouldBindJSON] - failed to bind json: %v", err)
+		return nil, ecode.ErrRequestParam
+	}
+	if req.DeploymentName == "" || req.Namespace == "" {
+		logrus.Errorf("[DeleteDeploymentInClusterID] - [DeploymentName/Namespace] - deploymentName or namespace is empty")
+		return nil, ecode.ErrRequestParam
+	}
+	if req.ClusterID <= 0 {
+		logrus.Errorf("[DeleteDeploymentInClusterID] - [ClusterID] - clusterId is invalid: %d", req.ClusterID)
+		return nil, ecode.ErrRequestParam
+	}
+	return service.Svc.Cluster.DeleteDeploymentInClusterID(ctx, req.ClusterID, req.Namespace, req.DeploymentName)
+}

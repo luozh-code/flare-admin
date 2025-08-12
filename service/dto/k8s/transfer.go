@@ -3,10 +3,12 @@ package k8s
 import (
 	"flare-admin/http/model/k8sresource"
 	"flare-admin/utils/common"
+	"time"
+
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"time"
 )
 
 func TransferPodModelToPod(pod *k8sresource.PodInfo) *corev1.Pod {
@@ -141,4 +143,124 @@ func TransferResourceListToResourceRequirements(reqs corev1.ResourceList) map[st
 		}
 	}
 	return res
+}
+
+func TransferDeploymentToDeploymentModel(deployment *appsv1.Deployment) *k8sresource.DeploymentInfo {
+	d := &k8sresource.DeploymentInfo{
+		MetaData: k8sresource.Metadata{
+			Name:              deployment.ObjectMeta.Name,
+			Namespace:         deployment.ObjectMeta.Namespace,
+			UID:               string(deployment.ObjectMeta.UID),
+			Labels:            deployment.ObjectMeta.Labels,
+			CreationTimestamp: deployment.ObjectMeta.CreationTimestamp.Format(time.RFC3339),
+			Annotations:       deployment.ObjectMeta.Annotations,
+		},
+		Spec: k8sresource.DeploymentSpec{
+			// Replicas: *deployment.Spec.Replicas,
+			Replicas: GetReplicas(deployment.Spec.Replicas, 1), // Default to 1 if not set
+			Selector: k8sresource.LabelSelector{
+				MatchLabels: deployment.Spec.Selector.MatchLabels,
+			},
+			Strategy: k8sresource.DeploymentStrategy{
+				Type: string(deployment.Spec.Strategy.Type), // e.g., "RollingUpdate",
+			},
+			Template: k8sresource.PodTemplateSpec{
+				Metadata: k8sresource.Metadata{
+					Name:        deployment.Spec.Template.ObjectMeta.Name,
+					Labels:      deployment.Spec.Template.ObjectMeta.Labels,
+					Annotations: deployment.Spec.Template.ObjectMeta.Annotations,
+				},
+				Spec: k8sresource.PodSpec{
+					NodeName:   deployment.Spec.Template.Spec.NodeName,
+					Containers: make([]k8sresource.Container, 0),
+				},
+			},
+		},
+		Status: k8sresource.DeploymentStatus{
+			Replicas:            deployment.Status.Replicas,
+			ReadyReplicas:       deployment.Status.ReadyReplicas,
+			AvailableReplicas:   deployment.Status.AvailableReplicas,
+			UnavailableReplicas: deployment.Status.UnavailableReplicas,
+			DurationTime:        common.FormatDurationSinceNow(deployment.ObjectMeta.CreationTimestamp.Time),
+			Conditions:          make([]k8sresource.Condition, 0),
+		},
+	}
+
+	for _, container := range deployment.Spec.Template.Spec.Containers {
+		d.Spec.Template.Spec.Containers = append(d.Spec.Template.Spec.Containers, k8sresource.Container{
+			Name:  container.Name,
+			Image: container.Image,
+			Args:  container.Args,
+			Ports: TransferContainerPortToPortModel(container.Ports),
+			Env:   TransferEnvVarToEnvModel(container.Env),
+			Resources: k8sresource.Resources{
+				Requests: TransferResourceListToResourceRequirements(container.Resources.Requests),
+				Limits:   TransferResourceListToResourceRequirements(container.Resources.Limits),
+			},
+		})
+	}
+
+	for _, condition := range deployment.Status.Conditions {
+		d.Status.Conditions = append(d.Status.Conditions, k8sresource.Condition{
+			Type:           string(condition.Type),
+			Status:         string(condition.Status),
+			LastUpdateTime: common.FormatDurationSinceNow(condition.LastUpdateTime.Time),
+			Reason:         condition.Reason,
+		})
+	}
+	return d
+}
+
+func GetReplicas(replicas *int32, defaultVal int32) int32 {
+	if replicas != nil {
+		return *replicas
+	}
+	return defaultVal
+}
+
+func TransferDeploymentModelToDeployment(deployment *k8sresource.DeploymentInfo) *appsv1.Deployment {
+	d := &appsv1.Deployment{
+		ObjectMeta: v1.ObjectMeta{
+			Name:        deployment.MetaData.Name,
+			Namespace:   deployment.MetaData.Namespace,
+			Labels:      deployment.MetaData.Labels,
+			Annotations: deployment.MetaData.Annotations,
+		},
+		Spec: appsv1.DeploymentSpec{
+			Replicas: &deployment.Spec.Replicas,
+			Selector: &v1.LabelSelector{
+				MatchLabels: deployment.Spec.Selector.MatchLabels,
+			},
+			Strategy: appsv1.DeploymentStrategy{
+				Type: appsv1.DeploymentStrategyType(deployment.Spec.Strategy.Type),
+			},
+			Template: corev1.PodTemplateSpec{
+				ObjectMeta: v1.ObjectMeta{
+					// Name:        deployment.Spec.Template.Metadata.Name,
+					Labels:      deployment.Spec.Template.Metadata.Labels,
+					Annotations: deployment.Spec.Template.Metadata.Annotations,
+				},
+				Spec: corev1.PodSpec{
+					NodeName:   deployment.Spec.Template.Spec.NodeName,
+					Containers: make([]corev1.Container, 0),
+				},
+			},
+		},
+	}
+
+	for _, container := range deployment.Spec.Template.Spec.Containers {
+		d.Spec.Template.Spec.Containers = append(d.Spec.Template.Spec.Containers, corev1.Container{
+			Name:  container.Name,
+			Image: container.Image,
+			Args:  container.Args,
+			Ports: TransferPortModelToContainerPort(container.Ports),
+			Env:   TransferEnvModelToEnvVar(container.Env),
+			Resources: corev1.ResourceRequirements{
+				Requests: TransferResourceRequirementsToResourceList(container.Resources.Requests),
+				Limits:   TransferResourceRequirementsToResourceList(container.Resources.Limits),
+			},
+		})
+	}
+
+	return d
 }

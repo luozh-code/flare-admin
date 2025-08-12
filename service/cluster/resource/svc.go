@@ -7,3 +7,9 @@ func NewPodService(dao *dao.DBTXQuery) *PodService {
 		dao: dao,
 	}
 }
+
+func NewDeploymentService(dao *dao.DBTXQuery) *DeploymentService {
+	return &DeploymentService{
+		dao: dao,
+	}
+}
