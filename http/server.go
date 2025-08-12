@@ -5,14 +5,15 @@ import (
 	"errors"
 	"flare-admin/config/common"
 	"fmt"
-	"github.com/gin-contrib/cors"
-	"github.com/gin-gonic/gin"
-	"github.com/sirupsen/logrus"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 //var (
@@ -85,7 +86,9 @@ func (s *FlareHttpServer) Run() error {
 
 func Cors() gin.HandlerFunc {
 	c := cors.Config{
-		AllowOrigins:     []string{"http://127.0.0.1:8800", "http://localhost:8800", "http://10.176.40.186:8800"},
+		AllowOrigins: []string{"http://127.0.0.1:5173", "http://localhost:5173", "http://10.176.40.186:5173"},
+		// AllowOrigins: []string{"http://127.0.0.1:8800", "http://localhost:8800", "http://10.176.40.186:8800"},
+		// AllowOrigins:     []string{"*"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Content-Type", "Authorization"},
 		ExposeHeaders:    []string{"Content-Length", "Authorization"},

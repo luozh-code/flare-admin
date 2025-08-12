@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/sirupsen/logrus"
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/yaml"
@@ -35,7 +36,8 @@ func New(dao *dao.DBTXQuery) *Service {
 	return &Service{
 		dao:        dao,
 		Pod:        resource.NewPodService(dao),
-		Deployment: &resource.DeploymentService{},
+		Deployment: resource.NewDeploymentService(dao),
+		// Deployment: &resource.DeploymentService{},
 	}
 }
 
@@ -419,6 +421,60 @@ func (s *Service) CreatePodByYaml(ctx *gin.Context, clusterID int, yamlContent s
 	_, err = cs.CoreV1().Pods(p.Namespace).Create(ctx, &p, v1.CreateOptions{})
 	if err != nil {
 		logrus.Errorf("[CreatePodByYaml] - [CreatePodFromYaml] - failed to create pod from YAML in cluster %s: %v", clusterInfo.Name, err)
+		return "", ecode.ErrCreateResource
+	}
+	return model.SuccessMessage, nil
+}
+
+func (s *Service) DeleteDeploymentInClusterID(ctx *gin.Context, clusterID int, namespace string, deploymentName string) (string, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[DeleteDeploymentInClusterID] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return "", err
+	}
+
+	// 2. 获取clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[DeleteDeploymentInClusterID] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return "", ecode.ErrClusterNotExists
+	}
+
+	// 3. 删除Deployment
+	err = cs.AppsV1().Deployments(namespace).Delete(ctx, deploymentName, v1.DeleteOptions{})
+	if err != nil {
+		logrus.Errorf("[DeleteDeploymentInClusterID] - [Delete] - failed to delete deployment %s in namespace %s of cluster %s: %v", deploymentName, namespace, clusterInfo.Name, err)
+		return "", ecode.ErrDeleteResource
+	}
+	return model.SuccessMessage, nil
+}
+
+func (s *Service) CreateDeploymentByYaml(ctx *gin.Context, clusterID int, yamlContent string) (string, error) {
+	// 1. 获取集群信息
+	clusterInfo, err := s.dao.Cluster.SelectSingleClusterConfigByID(ctx, int32(clusterID))
+	if err != nil {
+		logrus.Errorf("[CreateDeploymentByYaml] - [SelectSingleClusterConfigByID] - failed to select cluster config by ID %d: %v", clusterID, err)
+		return "", err
+	}
+	// 2. 获取clientset
+	cs, err := s.getClientset(clusterInfo.ClusterType, clusterInfo.Name)
+	if err != nil {
+		logrus.Errorf("[CreateDeploymentByYaml] - [GetClientset] - failed to get clientset for cluster %s of type %s: %v", clusterInfo.Name, clusterInfo.ClusterType, err)
+		return "", ecode.ErrClusterNotExists
+	}
+	// 3. 创建Deployment
+	// 3.1 反序列化yaml为deployment
+	deployment := appsv1.Deployment{}
+	if err = yaml.Unmarshal([]byte(yamlContent), &deployment); err != nil {
+		logrus.Errorf("[CreateDeploymentByYaml] - [Unmarshal] - failed to unmarshal YAML content: %v", err)
+		return "", ecode.ErrCreateResource
+	}
+	// logrus.Infof("[CreateDeploymentByYaml] - [Unmarshal] - deployment: %v", deployment)
+
+	_, err = cs.AppsV1().Deployments(deployment.Namespace).Create(ctx, &deployment, v1.CreateOptions{})
+	if err != nil {
+		logrus.Errorf("[CreateDeploymentByYaml] - [CreateDeploymentFromYaml] - failed to create deployment from YAML in cluster %s: %v", clusterInfo.Name, err)
 		return "", ecode.ErrCreateResource
 	}
 	return model.SuccessMessage, nil

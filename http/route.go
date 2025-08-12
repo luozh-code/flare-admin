@@ -62,6 +62,14 @@ func (s *FlareHttpServer) RegisterRoute() error {
 			pod.POST("/delete", Wrapper(handler.DeletePodInClusterID))
 		}
 
+		//deployment
+		deployment := cluster.Group("/deployment")
+		{
+			deployment.GET("/list/:cluster_id/:namespace", Wrapper(handler.GetAllDeploymentsInNamespace))
+			deployment.POST("/createByYaml", Wrapper(handler.CreateDeploymentByYaml))
+			deployment.POST("/delete", Wrapper(handler.DeleteDeploymentInClusterID))
+		}
+
 	}
 	// DDoS攻击
 	ddos := eng.Group("/ddos")
