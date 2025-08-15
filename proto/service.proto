@@ -1,0 +1,20 @@
+syntax = "proto3";
+option go_package = "/proto";
+
+package proto;
+
+import "google/protobuf/empty.proto";
+
+service GPUMetricsService {
+  rpc GetOverAllGPUMetrics(google.protobuf.Empty) returns (GPUMetricsResponse);
+  rpc GetGPUMetricsByNode(Node) returns (GPUMetricsResponse);
+}
+
+message GPUMetricsResponse {
+  double free = 1;
+  double used = 2;
+}
+
+message Node {
+  string name = 1;
+}
