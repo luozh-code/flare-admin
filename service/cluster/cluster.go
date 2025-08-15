@@ -6,6 +6,7 @@ import (
 	"flare-admin/db/dao"
 	"flare-admin/db/sqlc/cluster"
 	"flare-admin/ecode"
+	grpcclient "flare-admin/grpc/client"
 	"flare-admin/http/model"
 	"flare-admin/http/model/k8sresource"
 	"flare-admin/service/cluster/resource"
@@ -295,6 +296,19 @@ func (s *Service) GetClusterResourceByID(ctx *gin.Context, clusterID int) (model
 		// 3.6 获取Pod总量信息
 		if podQuantity, ok := node.Status.Capacity[corev1.ResourcePods]; ok {
 			totalPods += int(podQuantity.Value())
+		}
+	}
+
+	// 3.7 获取GPU信息
+	gpuc := grpcclient.GetGpuMetricClient()
+	gpuMetrics, err := gpuc.GetOverAllGPUMetrics(ctx, nil)
+	if err != nil {
+		logrus.Errorf("[GetClusterResourceByID] - [GetOverAllGPUMetrics] - failed to get GPU metrics for cluster %s: %v", clusterInfo.Name, err)
+	} else {
+		resourceRatioMap["gpu"] = model.ResourceRatio{
+			Used:  gpuMetrics.Used,
+			Total: gpuMetrics.Used + gpuMetrics.Free,
+			Unit:  "MB",
 		}
 	}
 

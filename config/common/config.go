@@ -18,7 +18,7 @@ type DBConfig struct {
 	} `mapstructure:"datasource"`
 }
 
-// BootStrapConfig holds the bootstrap configuration for the application. (Basically the nacos config)
+// BootStrapConfig holds the bootstrap configuration for the application.
 type BootStrapConfig struct {
 	Nacos struct {
 		Client struct {
@@ -30,4 +30,13 @@ type BootStrapConfig struct {
 			Scheme string `mapstructure:"scheme"`
 		} `mapstructure:"server"`
 	} `mapstructure:"nacos"`
+
+	GRPC GRPCEndpointConfig `mapstructure:"grpc"`
+}
+
+// GRPCEndpointConfig holds the gRPC endpoint configuration.
+type GRPCEndpointConfig struct {
+	GPUMetric struct {
+		Endpoint string `mapstructure:"endpoint"`
+	} `mapstructure:"gpu_metric"`
 }
