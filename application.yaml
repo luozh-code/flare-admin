@@ -6,3 +6,9 @@ nacos:
     addr: 10.176.40.186 # internal ip address, it is safe to expose to github
     port: 8848
     scheme: http
+
+# grpc endpoint配置，不同的环境需要配置不同的值
+grpc:
+  gpu_metric:
+    endpoint: 10.176.40.190:30086
+#    endpoint: gpu-mertic
