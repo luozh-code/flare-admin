@@ -92,6 +92,36 @@ func (q *Queries) SelectAllConfig(ctx context.Context) ([]SelectAllConfigRow, er
 	return items, nil
 }
 
+const selectAllReverseShAuditResults = `-- name: SelectAllReverseShAuditResults :many
+select id, cybertwin_id, syscall, node_name, event_time from oteldemo.reversesh_record
+`
+
+func (q *Queries) SelectAllReverseShAuditResults(ctx context.Context) ([]OteldemoReverseshRecord, error) {
+	rows, err := q.db.Query(ctx, selectAllReverseShAuditResults)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OteldemoReverseshRecord
+	for rows.Next() {
+		var i OteldemoReverseshRecord
+		if err := rows.Scan(
+			&i.ID,
+			&i.CybertwinID,
+			&i.Syscall,
+			&i.NodeName,
+			&i.EventTime,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const selectConfigByNodeIP = `-- name: SelectConfigByNodeIP :one
 select node_ip, plugin_enabled from oteldemo.reversesh where node_ip = $1
 `
