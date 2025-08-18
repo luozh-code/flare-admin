@@ -15,3 +15,6 @@ update oteldemo.reversesh set plugin_enabled = sqlc.arg(plugin_enabled) where no
 -- name: InsertReverseShellRecord :one
 insert into oteldemo.reversesh_record(cybertwin_id, syscall, node_name, event_time) values (sqlc.arg(cybertwin_id), sqlc.arg(syscall), sqlc.arg(node_name), sqlc.arg(event_time))
     returning *;
+
+-- name: SelectAllReverseShAuditResults :many
+select id, cybertwin_id, syscall, node_name, event_time from oteldemo.reversesh_record;
