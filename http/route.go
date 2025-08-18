@@ -34,6 +34,7 @@ func (s *FlareHttpServer) RegisterRoute() error {
 		reversesh.POST("/enable", Wrapper(handler.EnableReverseSh))
 
 		reversesh.POST("/uploadRecord", Wrapper(handler.UploadReverseShRecord))
+		reversesh.GET("/audit/results", Wrapper(handler.GetAllReverseShAuditResults))
 	}
 
 	// 集群

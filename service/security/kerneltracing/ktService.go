@@ -8,6 +8,7 @@ import (
 	"flare-admin/db/sqlc/reversesh"
 	"flare-admin/ecode"
 	"flare-admin/service/dto/micro"
+	reverseshdto "flare-admin/service/dto/reversesh"
 	"flare-admin/service/external/hclient"
 	"fmt"
 	"github.com/gin-gonic/gin"
@@ -160,4 +161,14 @@ func (s *Service) UploadReverseShRecord(ctx *gin.Context, ctids []uint64, messag
 		}
 	}
 	return "success", nil
+}
+
+func (s *Service) GetAllReverseShAuditResults(ctx *gin.Context) ([]reverseshdto.AuditRecordDTO, error) {
+	res, err := s.dao.ReverseSh.SelectAllReverseShAuditResults(ctx)
+	if err != nil {
+		logrus.Errorf("[GetAllReverseShAuditResults] - failed to get all reverse shell audit results: %v", err)
+		return nil, ecode.ErrDBExecution
+	}
+
+	return reverseshdto.ReverseShAuditResultDao2DTOs(res), nil
 }

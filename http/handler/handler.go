@@ -161,6 +161,26 @@ func UploadReverseShRecord(ctx *gin.Context) (any, error) {
 	return service.Svc.Security.ReverseSh.UploadReverseShRecord(ctx, req.Ctids, req.Message, req.SyscallFuncName, req.NodeName, req.EventTime)
 }
 
+func GetAllReverseShAuditResults(ctx *gin.Context) (any, error) {
+
+	dtos, err := service.Svc.Security.ReverseSh.GetAllReverseShAuditResults(ctx)
+	if err != nil {
+		logrus.Errorf("[GetAllReverseShAuditResults] - failed to get all reverse shell audit results: %v", err)
+		return nil, ecode.ErrDBExecution
+	}
+	results := make([]model.ReverseShAuditResult, 0, len(dtos))
+	for _, dto := range dtos {
+		results = append(results, model.ReverseShAuditResult{
+			ID:          dto.ID,
+			CybertwinID: dto.CybertwinID,
+			Syscall:     dto.Syscall,
+			NodeName:    dto.NodeName,
+			EventTime:   dto.EventTime.Format(time.RFC3339),
+		})
+	}
+	return results, nil
+}
+
 func GetAllCluster(ctx *gin.Context) (any, error) {
 	req := struct {
 		Type string `form:"type" json:"type"`
